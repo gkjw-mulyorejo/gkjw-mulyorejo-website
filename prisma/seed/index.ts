@@ -4,6 +4,7 @@ import { PrismaClient } from "../../src/generated/prisma/client";
 import { env } from "../../src/lib/env";
 import {
   administrationTypeSeedData,
+  documentNumberRuleSeedData,
   financeCategorySeedData,
   financeCoaSeedData,
   memberCategorySeedData,
@@ -161,6 +162,24 @@ async function main(): Promise<void> {
         });
       }
 
+      for (const rule of documentNumberRuleSeedData) {
+        const existing = await tx.documentNumberRule.findUnique({
+          where: { category: rule.category },
+          select: { id: true },
+        });
+
+        if (!existing) {
+          await tx.documentNumberRule.create({
+            data: {
+              category: rule.category,
+              code: rule.code,
+              format: rule.format,
+              resetPeriod: rule.resetPeriod,
+            },
+          });
+        }
+      }
+
       for (const category of ministryCategorySeedData) {
         await tx.ministryCategory.upsert({
           where: { code: category.code },
@@ -287,7 +306,7 @@ async function main(): Promise<void> {
   );
 
   console.log(
-    `Seed selesai: ${roleSeedData.length} role, ${permissionSeedData.length} permission, ${memberCategorySeedData.length} kategori anggota, ${administrationTypeSeedData.length} jenis administrasi, ${ministryCategorySeedData.length} kategori komisi, ${worshipCategorySeedData.length} kategori ibadah, ${organizationPositionSeedData.length} posisi organisasi, ${financeCoaSeedData.length} COA, ${financeCategorySeedData.length} kategori transaksi, ${notificationTemplateSeedData.length} template notifikasi, ${notificationRuleSeedData.length} rule notifikasi, periode 3 tahun.`,
+    `Seed selesai: ${roleSeedData.length} role, ${permissionSeedData.length} permission, ${memberCategorySeedData.length} kategori anggota, ${administrationTypeSeedData.length} jenis administrasi, ${documentNumberRuleSeedData.length} aturan nomor dokumen, ${ministryCategorySeedData.length} kategori komisi, ${worshipCategorySeedData.length} kategori ibadah, ${organizationPositionSeedData.length} posisi organisasi, ${financeCoaSeedData.length} COA, ${financeCategorySeedData.length} kategori transaksi, ${notificationTemplateSeedData.length} template notifikasi, ${notificationRuleSeedData.length} rule notifikasi, periode 3 tahun.`,
   );
 }
 

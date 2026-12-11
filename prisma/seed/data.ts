@@ -149,6 +149,45 @@ export const administrationTypeSeedData = [
   },
 ] as const;
 
+export const documentNumberRuleSeedData = [
+  {
+    category: "ADMINISTRASI",
+    code: "ADM",
+    format: "{seq:3}/ADM/{roman_month}/{year}",
+    resetPeriod: "YEAR",
+  },
+  {
+    category: "KEUANGAN",
+    code: "KEU",
+    format: "{seq:3}/KEU/{roman_month}/{year}",
+    resetPeriod: "YEAR",
+  },
+  {
+    category: "HUKUM",
+    code: "HUK",
+    format: "{seq:3}/HUK/{roman_month}/{year}",
+    resetPeriod: "YEAR",
+  },
+  {
+    category: "NOTULEN",
+    code: "NOT",
+    format: "{seq:3}/NOT/{roman_month}/{year}",
+    resetPeriod: "YEAR",
+  },
+  {
+    category: "KEBIJAKAN",
+    code: "KEB",
+    format: "{seq:3}/KEB/{roman_month}/{year}",
+    resetPeriod: "YEAR",
+  },
+  {
+    category: "LAINNYA",
+    code: "UMM",
+    format: "{seq:3}/UMM/{roman_month}/{year}",
+    resetPeriod: "YEAR",
+  },
+] as const;
+
 export const ministryCategorySeedData = [
   {
     code: "ANAK",

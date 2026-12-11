@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { googleDriveUrlSchema } from "@/lib/google-drive";
 import { dateSchema } from "@/modules/members/schemas";
 
 export const ADMINISTRATION_STATUSES = [
@@ -273,36 +274,11 @@ export const administrationIssueSchema = z
 
 export const administrationArchiveSchema = administrationWorkflowNotesSchema;
 
-const DRIVE_URL_HOSTS = new Set([
-  "drive.google.com",
-  "docs.google.com",
-  "drive.usercontent.google.com",
-]);
-
-const driveUrlSchema = z
-  .string()
-  .trim()
-  .min(1, "Link Google Drive wajib diisi.")
-  .max(1000, "Link Google Drive maksimal 1.000 karakter.")
-  .url("Link Google Drive tidak valid.")
-  .refine((value) => {
-    try {
-      const url = new URL(value);
-
-      return (
-        url.protocol === "https:" &&
-        DRIVE_URL_HOSTS.has(url.hostname.toLowerCase())
-      );
-    } catch {
-      return false;
-    }
-  }, "Gunakan tautan Google Drive atau Google Docs dengan HTTPS.");
-
 export const administrationDocumentFormSchema = z
   .object({
     requirementId: optionalUuid,
     documentNumber: nullableText(50, "Nomor dokumen maksimal 50 karakter."),
-    driveUrl: driveUrlSchema,
+    driveUrl: googleDriveUrlSchema,
     notes: nullableText(300, "Catatan maksimal 300 karakter."),
     expectedUpdatedAt: expectedUpdatedAtSchema.optional(),
   })

@@ -1,13 +1,13 @@
 # Documents — Data
 
-**Versi:** 0.1 · **Status:** Draft · **Domain:** `src/modules/documents` · **Terakhir diperbarui:** 2026-11-28
+**Versi:** 0.2 · **Status:** Draft · **Domain:** `src/modules/documents` · **Terakhir diperbarui:** 2026-12-11
 
 ## 1. Peta tabel
 
 | Tabel | Fungsi |
 | :--- | :--- |
 | `documents` | Metadata dokumen, nomor, visibilitas, status |
-| `document_versions` | Berkas per versi, current version |
+| `document_versions` | Tautan Drive per versi, current version |
 | `document_number_rules` | Format dan sequence nomor per kategori |
 
 ```text
@@ -108,13 +108,11 @@ Aturan:
 | `document_id` | uuid | no | — | FK `documents.id` `RESTRICT` |
 | `version_number` | integer | no | — | mulai 1 |
 | `is_current` | boolean | no | false | tepat satu per dokumen |
-| `original_filename` | text | no | — | maks 255, hanya tampilan |
-| `storage_key` | text | no | — | path generated |
-| `storage_bucket` | text | no | — | `public-documents`/`private-documents` |
-| `public_id` | text | yes | null | ID storage |
+| `original_filename` | varchar(255) | yes | null | hanya tampilan |
+| `drive_url` | varchar(1000) | no | — | tautan berkas Google Drive |
+| `drive_file_id` | varchar(100) | no | — | ID berkas hasil ekstraksi |
 | `mime_type` | text | no | — | allowlist |
-| `size_bytes` | integer | no | — | 1–20.971.520 |
-| `checksum_sha256` | char(64) | no | — | hex |
+| `size_bytes` | integer | yes | null | 1–20.971.520 bila diisi |
 | `change_note` | text | yes | null | 5–300; versi 1 `Versi awal` |
 | `uploaded_by` | uuid | no | — | FK `users.id` |
 | `created_at` | timestamptz | no | `now()` | |
@@ -122,27 +120,27 @@ Aturan:
 Constraint:
 
 - `UNIQUE (document_id, version_number)`.
+- `UNIQUE (document_id, drive_file_id)`.
 - `UNIQUE (document_id) WHERE is_current` — satu current.
-- `UNIQUE (storage_key)`.
 - `CHECK (version_number BETWEEN 1 AND 50)`.
 - `CHECK (mime_type IN ('application/pdf','application/vnd.openxmlformats-officedocument.wordprocessingml.document','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'))`.
-- `CHECK (size_bytes BETWEEN 1 AND 20971520)`.
-- `CHECK (checksum_sha256 ~ '^[0-9a-f]{64}$')`.
-- `CHECK (storage_bucket IN ('public-documents','private-documents'))`.
-- `CHECK (char_length(original_filename) BETWEEN 1 AND 255)`.
+- `CHECK (size_bytes IS NULL OR size_bytes BETWEEN 1 AND 20971520)`.
+- `CHECK (drive_url ~ '^https://(drive\.google\.com|drive\.usercontent\.google\.com)/')`.
+- `CHECK (drive_file_id ~ '^[A-Za-z0-9_-]{10,100}$')`.
+- `CHECK (original_filename IS NULL OR char_length(original_filename) BETWEEN 1 AND 255)`.
 - `CHECK (change_note IS NULL OR char_length(change_note) BETWEEN 5 AND 300)`.
 
-Index: `(document_id, version_number DESC)`, `(is_current) WHERE is_current`, `(storage_bucket)`.
+Index: `(document_id, version_number DESC)`, `(is_current) WHERE is_current`.
 
 Aturan:
 
 - Versi 1 dibuat bersama dokumen dalam transaksi yang sama; `is_current = true`.
 - Versi baru: transaksi mengunci dokumen, `UPDATE document_versions SET is_current = false WHERE document_id = ? AND is_current`, insert versi baru current, update `documents.updated_at`.
 - Maksimal 50 versi; service menolak versi ke-51.
-- `checksum_sha256` dihitung server; duplikat checksum dengan versi current ditolak.
+- `drive_file_id` diekstrak server dari tautan; tautan yang sama pada dokumen yang sama ditolak.
 - Versi lama tidak dihapus.
-- Saat visibilitas berubah, semua versi dipindahkan bucket dan `storage_bucket` diperbarui; file lama dihapus setelah salinan baru terverifikasi.
-- Nama file asli tidak dipakai di storage; header unduhan memakai judul + nomor + ekstensi, bukan nama asli mentah? Gunakan `title` yang disanitasi + ekstensi.
+- Visibilitas berubah tanpa memindahkan berkas; izin Google Drive diatur manual.
+- Nama unduhan memakai `title` yang disanitasi + ekstensi.
 
 ## 5. `document_number_rules`
 
@@ -222,8 +220,8 @@ LIMIT $3 OFFSET $4;
 | Data | Retensi |
 | :--- | :--- |
 | `documents`, `document_versions` | permanen |
-| File versi lama | selama dokumen ada |
-| File setelah arsip | tetap disimpan |
+| Tautan versi lama | selama dokumen ada |
+| Tautan setelah arsip | tetap disimpan |
 | Audit log | 5 tahun |
 
 Audit: `DOCUMENT_CREATED`, `DOCUMENT_UPDATED`, `DOCUMENT_VISIBILITY_CHANGED`, `DOCUMENT_VERSION_UPLOADED`, `DOCUMENT_VERSION_ACTIVATED`, `DOCUMENT_ARCHIVED`, `DOCUMENT_RESTORED`, `DOCUMENT_NUMBER_RULE_UPDATED`, `DOCUMENT_DOWNLOADED`.

@@ -1,19 +1,20 @@
 # Documents — Requirement
 
-Pengelolaan dokumen gereja: unggah, metadata per kategori, visibilitas publik/privat, versioning, penomoran, akses berbasis permission, dan pengarsipan.
+Pengelolaan dokumen gereja: pendaftaran tautan Google Drive, metadata per kategori, visibilitas publik/privat, versioning, penomoran, akses berbasis permission, dan pengarsipan.
 
-**Versi:** 0.1 · **Status:** Draft · **Domain:** `src/modules/documents` · **Terakhir diperbarui:** 2026-11-28
+**Versi:** 0.2 · **Status:** Draft · **Domain:** `src/modules/documents` · **Terakhir diperbarui:** 2026-12-11
 
 ## 1. Ringkasan
 
-Dokumen adalah berkas PDF, DOCX, atau XLSX dengan metadata, nomor unik, versi, dan tingkat visibilitas. Dokumen publik dapat diunduh tanpa login; dokumen privat hanya oleh role dengan `documents.private.read`.
+Dokumen adalah berkas PDF, DOCX, atau XLSX yang disimpan di Google Drive dan didaftarkan lewat tautan. Aplikasi menyimpan metadata, nomor unik, versi, dan tingkat visibilitas; berkas tidak diunggah ke storage aplikasi. Dokumen publik dapat diunduh tanpa login; dokumen privat hanya oleh role dengan `documents.private.read`.
 
 Batas domain:
 
 - Bukan berkas persyaratan administrasi; domain administration memakai `administration_documents` sendiri untuk berkas persyaratan.
 - `documents.administration_id` opsional menghubungkan dokumen umum ke administrasi, bukan menggantikan berkas persyaratan.
-- Tidak ada editor dokumen; file diunggah apa adanya.
-- Tidak ada malware scanning (ADR-012); mitigasi mengikuti `06-arsitektur/upload-security.md`.
+- Tidak ada editor dokumen; berkas tetap di Google Drive.
+- Tidak ada malware scanning (ADR-012). Aplikasi tidak memindai isi Drive; pengguna hanya membuka tautan dari sumber tepercaya.
+- Aplikasi tidak dapat memverifikasi izin sharing Drive. Untuk dokumen `PRIVATE`, admin wajib mengatur sharing Drive ke `Restricted`; API hanya membatasi siapa yang menerima tautan.
 - Tidak ada penghapusan; dokumen diarsipkan.
 
 ## 2. Aktor dan permission
@@ -22,13 +23,13 @@ Batas domain:
 | :--- | :--- | :--- |
 | Melihat metadata dokumen di CMS | `documents.read` | AG, PDT, KM, SEKR, BU |
 | Mengunduh dokumen privat | `documents.private.read` | AG, SEKR, BU |
-| Mengunggah dokumen dan versi baru | `documents.upload` | AG, SEKR |
+| Mendaftarkan dokumen dan versi baru | `documents.upload` | AG, SEKR |
 | Mengubah metadata | `documents.update` | AG, SEKR |
 | Mengarsipkan/memulihkan | `documents.archive` | AG, SEKR |
 | Mengelola format nomor | `documents.number.manage` | AG |
 | Melihat/mengunduh dokumen publik | tanpa login | — |
 
-Catatan: `documents.upload` mencakup unggah versi baru. `documents.update` tidak dapat mengubah nomor yang sudah diterbitkan. `documents.private.read` tidak memberi akses ke metadata CMS; tetap butuh `documents.read`.
+Catatan: `documents.upload` mencakup pendaftaran versi baru. `documents.update` tidak dapat mengubah nomor yang sudah diterbitkan. `documents.private.read` tidak memberi akses ke metadata CMS; tetap butuh `documents.read`.
 
 ## 3. Kategori, visibilitas, status
 
@@ -63,15 +64,15 @@ Metadata tambahan disimpan di `metadata` JSONB dan divalidasi service. Field umu
 
 ## 4. Functional requirements
 
-### FR-DOC-001 — Document Upload
+### FR-DOC-001 — Document Registration
 
 **Aktor:** admin_gereja, sekretaris · **Permission:** `documents.upload` · **Priority:** Must
 
 **Alur utama:**
 
-1. Pelaku membuka `/cms/documents` dan memilih \"Unggah Dokumen\".
-2. Mengisi metadata dan memilih berkas.
-3. Sistem memvalidasi metadata dan berkas.
+1. Pelaku membuka `/cms/documents` dan memilih \"Tambah Dokumen\".
+2. Mengisi metadata dan menempel tautan berkas Google Drive.
+3. Sistem memvalidasi metadata dan tautan.
 4. Sistem mengunci aturan nomor kategori, menghasilkan nomor unik, dan menyimpan dokumen `ACTIVE` dengan versi 1.
 5. Sistem mencatat audit dan menginvalidasi cache publik bila `PUBLIC`.
 
@@ -88,16 +89,16 @@ Metadata tambahan disimpan di `metadata` JSONB dan divalidasi service. Field umu
 | `metadata` | object | kondisional | sesuai kategori | `Metadata kategori tidak lengkap.` |
 | `administrationId` | uuid | tidak | administrasi ada | `Administrasi tidak ditemukan.` |
 
-**Validasi file:**
+**Validasi tautan dan metadata berkas:**
 
 | Hal | Aturan | Pesan |
 | :--- | :--- | :--- |
+| Tautan | HTTPS, host `drive.google.com`/`drive.usercontent.google.com` | `Gunakan tautan Google Drive atau Google Docs dengan HTTPS.` |
+| Bentuk tautan | tautan berkas `/file/d/<id>` atau `?id=<id>`, bukan folder/Docs | `Gunakan tautan berkas Google Drive, bukan folder atau Google Docs.` |
 | Tipe | pdf, docx, xlsx | `Tipe dokumen tidak didukung.` |
-| MIME | `application/pdf`, DOCX, XLSX | `Tipe dokumen tidak didukung.` |
-| Magic bytes | cocok | `Isi berkas tidak sesuai tipe.` |
-| Ukuran | maks 20 MB | `Ukuran dokumen maksimal 20 MB.` |
-| Nama file | digenerate; nama asli disimpan untuk tampilan | — |
-| File kosong | 0 byte ditolak | `Berkas kosong.` |
+| Nama berkas | opsional, maks 255, ekstensi harus cocok tipe | `Nama berkas tidak sesuai tipe dokumen.` |
+| Ukuran | opsional, bila diisi 1 B–20 MB | `Ukuran dokumen maksimal 20 MB.` |
+| Duplikat | `driveFileId` belum dipakai dokumen yang sama | `Berkas sama dengan versi yang sudah ada.` |
 
 **Alur alternatif:**
 
@@ -107,24 +108,22 @@ Metadata tambahan disimpan di `metadata` JSONB dan divalidasi service. Field umu
 | `period` bukan `YYYY-MM` | 422 `DOC_METADATA_INVALID` |
 | `effectiveDate`/`meetingDate` bukan tanggal | 422 `DOC_METADATA_INVALID` |
 | Nomor bentrok | Transaksi rollback; ulangi sekali; bila tetap gagal 409 |
-| Dua unggahan bersamaan | Sequence row lock; nomor unik |
-| Cloudinary/storage gagal | 503; tidak ada baris |
-| Metadata gagal setelah upload | File dihapus sebagai kompensasi |
+| Dua pendaftaran bersamaan | Sequence row lock; nomor unik |
 | `administrationId` tidak ada | 422 `DOC_ADMINISTRATION_NOT_FOUND` |
-| `PUBLIC` | File ke bucket publik; tampil di `/dokumen` |
-| `PRIVATE` | File ke bucket privat; tidak ada URL publik permanen |
+| `PUBLIC` | Tautan dibuka untuk publik; tampil di `/dokumen` |
+| `PRIVATE` | Tautan hanya diberikan ke pengguna berizin; sharing Drive wajib `Restricted` |
 
-**Aturan bisnis:** nomor dokumen dibuat saat create dan tidak dapat diubah. Nama file storage `documents/{visibility}/{yyyy}/{mm}/{uuid}.{ext}`. EXIF/metadata dokumen tidak dibersihkan (PDF/DOCX/XLSX tidak memuat EXIF foto). File tidak pernah dirender inline. `publishedAt` tidak ada; visibilitas dan status menentukan akses.
+**Aturan bisnis:** nomor dokumen dibuat saat create dan tidak dapat diubah. Aplikasi menyimpan `driveUrl` dan `driveFileId`, bukan berkas. `sizeBytes` hanya untuk tampilan dan tidak diverifikasi. Tautan tidak pernah dirender inline; unduhan publik mengalihkan (302) ke Google Drive. `publishedAt` tidak ada; visibilitas dan status menentukan akses.
 
 **Audit:** `DOCUMENT_CREATED`, `DOCUMENT_VERSION_UPLOADED`, `DOCUMENT_NUMBER_ISSUED`.
 
 **Acceptance criteria:**
 
-- Given PDF 10 MB, Then tersimpan dengan nomor unik dan versi 1.
-- Given DOCX 21 MB, Then 422.
-- Given PDF palsu, Then 422.
+- Given tautan berkas Drive valid, Then tersimpan dengan nomor unik dan versi 1.
+- Given tautan folder Drive, Then 422.
+- Given ukuran 21 MB, Then 422.
 - Given kategori KEUANGAN tanpa period, Then 422.
-- Given dua upload paralel, Then nomor berbeda.
+- Given dua pendaftaran paralel, Then nomor berbeda.
 - Given PRIVATE, Then tidak muncul di `/dokumen`.
 
 ---
@@ -138,7 +137,7 @@ Metadata tambahan disimpan di `metadata` JSONB dan divalidasi service. Field umu
 1. Pelaku membuka detail dokumen.
 2. Mengubah judul, deskripsi, tanggal, visibilitas, tag, metadata kategori, atau tautan administrasi.
 3. Sistem memvalidasi dan menyimpan.
-4. Bila visibilitas berubah, file dipindahkan bucket atau disalin dengan aman; URL publik lama tidak berlaku.
+4. Bila visibilitas berubah, tautan tetap sama tetapi akses API berubah; sharing Drive harus disesuaikan manual oleh admin.
 
 **Validasi perubahan:**
 
@@ -155,15 +154,15 @@ Metadata tambahan disimpan di `metadata` JSONB dan divalidasi service. Field umu
 
 | Kondisi | Perilaku |
 | :--- | :--- |
-| Ubah `PRIVATE` → `PUBLIC` | File dipindah ke bucket publik; cache invalidated; audit |
-| Ubah `PUBLIC` → `PRIVATE` | File dipindah ke bucket privat; URL publik lama 404; audit |
+| Ubah `PRIVATE` → `PUBLIC` | Tautan tampil publik; cache invalidated; audit; admin membuka sharing Drive |
+| Ubah `PUBLIC` → `PRIVATE` | Tautan hilang dari publik; audit; admin membatasi sharing Drive |
 | Ubah kategori | 422 `DOC_CATEGORY_IMMUTABLE` |
 | Ubah nomor | 422 `DOC_NUMBER_IMMUTABLE` |
 | Dokumen `ARCHIVED` | 409 `DOC_ARCHIVED` |
 | Dua editor | Satu 409 `DOC_STALE_DATA` |
 | Metadata kategori tidak valid | 422; data lama utuh |
 
-**Aturan bisnis:** kategori, nomor, dan `issuedAt` immutable. Visibilitas dapat berubah selama `ACTIVE`; perpindahan file harus selesai sebelum commit metadata. Metadata JSONB maks 2 KB. Tag dinormalisasi lowercase dan unik. Deskripsi boleh kosong.
+**Aturan bisnis:** kategori, nomor, dan `issuedAt` immutable. Visibilitas dapat berubah selama `ACTIVE` tanpa memindahkan berkas; aplikasi tidak dapat mengubah izin Google Drive. Metadata JSONB maks 2 KB. Tag dinormalisasi lowercase dan unik. Deskripsi boleh kosong.
 
 **Audit:** `DOCUMENT_UPDATED`, `DOCUMENT_VISIBILITY_CHANGED`.
 
@@ -171,7 +170,7 @@ Metadata tambahan disimpan di `metadata` JSONB dan divalidasi service. Field umu
 
 - Given judul baru, Then tersimpan.
 - Given nomor diubah, Then 422.
-- Given PUBLIC → PRIVATE, Then URL publik 404.
+- Given PUBLIC → PRIVATE, Then hilang dari daftar publik.
 - Given metadata KEUANGAN invalid, Then 422.
 - Given arsip, Then edit ditolak.
 
@@ -186,13 +185,13 @@ Metadata tambahan disimpan di `metadata` JSONB dan divalidasi service. Field umu
 1. Pengunjung membuka `/dokumen`.
 2. Sistem menampilkan dokumen `PUBLIC` dan `ACTIVE` dengan versi aktif.
 3. Pengunjung dapat mencari dan memfilter kategori/tahun.
-4. Klik unduh memanggil endpoint publik yang mengirim file dengan `Content-Disposition: attachment`.
+4. Klik unduh memanggil endpoint publik yang mengalihkan (302) ke tautan Google Drive.
 
 **Alur utama (privat):**
 
 1. Pengguna CMS membuka detail dokumen `PRIVATE`.
 2. Menekan \"Unduh\"; sistem memeriksa `documents.private.read`.
-3. Sistem membuat signed URL berumur 5 menit atau streaming terautentikasi.
+3. Sistem mengembalikan tautan Google Drive.
 4. Unduhan dicatat di audit.
 
 **Aturan akses:**
@@ -206,18 +205,16 @@ Metadata tambahan disimpan di `metadata` JSONB dan divalidasi service. Field umu
 | Tanpa `documents.read` | CMS 403 |
 | Tanpa `documents.private.read` | Unduh privat 403 |
 | Versi lama | Hanya CMS; butuh izin yang sama |
-| Signed URL kedaluwarsa | 403/410; minta ulang |
-| URL publik lama setelah privat | 404 |
+| Tautan Drive dibagikan | Akses mengikuti izin sharing Google Drive |
 
-**Aturan bisnis:** file publik dan privat memakai bucket/origin terpisah. Respons unduhan selalu `Content-Disposition: attachment`, `X-Content-Type-Options: nosniff`, dan `Cache-Control: private, no-store` untuk privat. Tidak ada inline preview. Signed URL tidak boleh dibagikan; umur 5 menit. Unduhan publik tidak mencatat identitas; unduhan privat mencatat aktor.
+**Aturan bisnis:** aplikasi tidak menyimpan berkas dan tidak dapat mencabut akses tautan Drive. Respons unduhan publik selalu redirect 302 dengan `Cache-Control: private, no-store`, `Referrer-Policy: no-referrer`, dan `X-Content-Type-Options: nosniff`. Tidak ada inline preview di aplikasi. Unduhan publik tidak mencatat identitas; unduhan privat mencatat aktor.
 
 **Audit:** `DOCUMENT_DOWNLOADED` (privat), `DOCUMENT_PUBLIC_DOWNLOADED` agregat harian.
 
 **Acceptance criteria:**
 
-- Given dokumen PUBLIC, Then dapat diunduh tanpa login.
+- Given dokumen PUBLIC, Then tautan dapat dibuka tanpa login.
 - Given PRIVATE tanpa izin, Then 403.
-- Given signed URL 6 menit, Then 403/410.
 - Given arsip, Then publik 404.
 - Given unduhan privat, Then audit tercatat.
 
@@ -230,8 +227,8 @@ Metadata tambahan disimpan di `metadata` JSONB dan divalidasi service. Field umu
 **Alur utama:**
 
 1. Pelaku membuka dokumen `ACTIVE`.
-2. Memilih \"Unggah Versi Baru\", memilih file dan menulis catatan perubahan 5–300.
-3. Sistem memvalidasi file, menaikkan `versionNumber`, menandai versi baru current, versi lama tetap tersimpan.
+2. Memilih \"Tambah Versi\", menempel tautan Google Drive dan menulis catatan perubahan 5–300.
+3. Sistem memvalidasi tautan, menaikkan `versionNumber`, menandai versi baru current, versi lama tetap tersimpan.
 4. Nomor dokumen tidak berubah.
 5. Cache publik diinvalidasi.
 
@@ -239,7 +236,7 @@ Metadata tambahan disimpan di `metadata` JSONB dan divalidasi service. Field umu
 
 | Field | Aturan | Pesan |
 | :--- | :--- | :--- |
-| File | allowlist, maks 20 MB | `Tipe/ukuran dokumen tidak valid.` |
+| Tautan | berkas Drive, tipe pdf/docx/xlsx | `Gunakan tautan berkas Google Drive...` |
 | `changeNote` | 5–300 | `Catatan perubahan wajib diisi (5–300 karakter).` |
 | Versi | maks 50 | `Maksimal 50 versi per dokumen.` |
 | Status | `ACTIVE` | `Dokumen diarsipkan; pulihkan sebelum menambah versi.` |
@@ -249,14 +246,14 @@ Metadata tambahan disimpan di `metadata` JSONB dan divalidasi service. Field umu
 | Kondisi | Perilaku |
 | :--- | :--- |
 | Dokumen `ARCHIVED` | 422 `DOC_ARCHIVED` |
-| File identik dengan versi aktif | 422 `DOC_VERSION_DUPLICATE` (checksum sama) |
+| Tautan Drive sama dengan versi lain | 422 `DOC_VERSION_DUPLICATE` |
 | Dua versi paralel | Satu sukses; satu 409 `DOC_VERSION_CONFLICT` |
 | Versi ke-51 | 422 `DOC_VERSION_LIMIT` |
 | Hapus versi | Tidak diizinkan; versi lama permanen |
 | Unduh versi lama | CMS dengan izin; publik hanya current |
-| Versi baru gagal upload | Current lama tetap |
+| Versi baru gagal validasi | Current lama tetap |
 
-**Aturan bisnis:** versi append-only. `versionNumber` berurutan mulai 1; current tepat satu. Nomor dokumen tetap. `checksumSha256` mencegah duplikat isi pada dokumen yang sama. Versi lama tidak tampil publik. File versi lama disimpan selama dokumen ada. Tidak ada rollback ke versi lama? Requirement says versi baru menggantikan aktif; explicit restore not required. Bisa tambah endpoint restore? Not necessary. UI can download old only. Define no rollback on MVP.
+**Aturan bisnis:** versi append-only. `versionNumber` berurutan mulai 1; current tepat satu. Nomor dokumen tetap. `driveFileId` mencegah tautan yang sama dipakai dua kali pada dokumen yang sama. Versi lama tidak tampil publik. Tautan versi lama tetap disimpan selama dokumen ada. Tidak ada rollback ke versi lama; UI hanya dapat mengunduh versi lama.
 
 **Audit:** `DOCUMENT_VERSION_UPLOADED`, `DOCUMENT_VERSION_ACTIVATED`.
 
@@ -264,7 +261,7 @@ Metadata tambahan disimpan di `metadata` JSONB dan divalidasi service. Field umu
 
 - Given versi 2, Then current 2, versi 1 tetap.
 - Given nomor, Then tidak berubah.
-- Given file sama, Then 422.
+- Given tautan sama, Then 422.
 - Given arsip, Then 422.
 - Given versi lama, Then dapat diunduh CMS.
 
@@ -357,7 +354,7 @@ Metadata tambahan disimpan di `metadata` JSONB dan divalidasi service. Field umu
 | Hapus | Tidak tersedia |
 | Dua arsip paralel | Idempoten |
 
-**Aturan bisnis:** arsip tidak menghapus file, versi, nomor, atau audit. Nomor tidak dipakai ulang. Pemulihan mempertahankan versi current. Dokumen arsip tetap dihitung dalam laporan? Tidak ada laporan dokumen pada MVP.
+**Aturan bisnis:** arsip tidak menghapus tautan, versi, nomor, atau audit. Nomor tidak dipakai ulang. Pemulihan mempertahankan versi current. Dokumen arsip tetap dihitung dalam laporan? Tidak ada laporan dokumen pada MVP.
 
 **Audit:** `DOCUMENT_ARCHIVED`, `DOCUMENT_RESTORED`.
 
@@ -384,14 +381,13 @@ Metadata tambahan disimpan di `metadata` JSONB dan divalidasi service. Field umu
 | `DOC_METADATA_INVALID` | 422 | Metadata kategori tidak valid. |
 | `DOC_ADMINISTRATION_NOT_FOUND` | 422 | Administrasi tidak ditemukan. |
 | `DOC_ARCHIVE_REASON_REQUIRED` | 422 | Alasan arsip wajib diisi (10–300 karakter). |
-| `DOC_VERSION_DUPLICATE` | 422 | Berkas sama dengan versi aktif. |
+| `DOC_VERSION_DUPLICATE` | 422 | Tautan berkas sudah dipakai pada dokumen ini. |
 | `DOC_VERSION_CONFLICT` | 409 | Versi lain sedang dibuat. Muat ulang. |
 | `DOC_NOT_ARCHIVED` | 409 | Dokumen tidak sedang diarsipkan. |
 | `DOC_VERSION_LIMIT` | 422 | Maksimal 50 versi per dokumen. |
 | `DOC_STALE_DATA` | 409 | Data sudah diubah pengguna lain. Muat ulang halaman. |
 | `DOC_PRIVATE_ACCESS_DENIED` | 403 | Anda tidak memiliki akses ke dokumen privat. |
-| `DOC_DOWNLOAD_EXPIRED` | 410 | Tautan unduhan sudah kedaluwarsa. |
-| `UPLOAD_*` | 422 | Validasi file |
+| `VALIDATION_ERROR` | 422 | Tautan atau metadata tidak valid |
 
 ## 6. Traceability
 
