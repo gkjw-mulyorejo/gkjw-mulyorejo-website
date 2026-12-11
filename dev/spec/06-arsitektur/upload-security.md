@@ -2,7 +2,9 @@
 
 Aturan upload file. Menggantikan DevDoc §17.7 dan Security Specification §11 yang mewajibkan malware scanning, karena scanning ditunda (ADR-012).
 
-**Versi:** 0.2 · **Status:** Draft · **Terakhir diperbarui:** 2026-11-28
+Dokumen (PDF/DOCX/XLSX) tidak diunggah ke storage aplikasi; berkas disimpan di Google Drive dan didaftarkan lewat tautan. Aturan magic bytes, nama file sistem, dan signed URL di bawah berlaku untuk media yang benar-benar diunggah (gambar, import spreadsheet).
+
+**Versi:** 0.3 · **Status:** Draft · **Terakhir diperbarui:** 2026-12-11
 
 ## 1. Batas yang diterima
 
@@ -57,21 +59,21 @@ Catatan rasio: PRD §6.13 menetapkan galeri 16:9, sedangkan foto anggota tidak p
 | Jenis | Provider | Akses |
 | :--- | :--- | :--- |
 | Media publik (galeri, konten, logo/favicon/hero website, foto anggota yang tampil di publik) | Cloudinary | URL publik, transformasi ukuran di CDN |
-| Dokumen publik | Object storage publik terpisah | URL publik; aplikasi tetap memaksa `Content-Disposition: attachment` |
-| Dokumen privat, dokumen administrasi | Object storage privat (bucket tanpa public access) | Signed URL 5 menit |
+| Dokumen publik | Google Drive (berkas gereja) | URL Drive; aplikasi redirect 302, tanpa `Content-Disposition` |
+| Dokumen privat, dokumen administrasi | Google Drive dengan sharing `Restricted` | Tautan hanya diberikan lewat API berizin; izin Drive diatur manual |
 | File sementara / import | Bucket privat, dihapus setelah diproses (maks 24 jam) | Tidak dapat diakses langsung |
 
 Foto anggota dianggap media internal: disimpan privat, disajikan lewat signed URL ke CMS. Bila ditampilkan di website publik (struktur organisasi), gunakan salinan terpisah di Cloudinary dengan versi yang sudah disetujui.
 
 ## 6. Penyajian file privat
 
-- Signed URL berlaku 5 menit, satu kali pakai bila provider mendukung.
-- Header wajib: `Content-Disposition: attachment; filename="<nama aman>"` dan `X-Content-Type-Options: nosniff`.
-- `Content-Type` diambil dari allowlist, bukan dari file.
+- Dokumen disimpan di Google Drive; aplikasi tidak menyimpan salinan berkas.
+- Dokumen publik diakses lewat redirect 302 ke Drive dengan `Cache-Control: private, no-store`, `Referrer-Policy: no-referrer`, dan `X-Content-Type-Options: nosniff`.
+- Dokumen privat mengembalikan tautan Drive hanya setelah permission `documents.private.read`; pemilik berkas wajib memakai sharing `Restricted`.
+- Aplikasi tidak dapat memverifikasi atau mencabut izin Drive. Pencabutan akses dilakukan manual di Google Drive.
 - Tidak ada iframe, `<object>`, atau preview inline untuk PDF.
 - Setiap unduhan dokumen privat dicatat di audit log: aktor, dokumen, waktu, IP.
-- Dokumen publik tetap disajikan dengan `Content-Disposition: attachment` dan `nosniff`; tidak ada preview inline.
-- Dokumen publik dan privat memakai bucket/origin terpisah agar perubahan visibilitas tidak membocorkan URL lama.
+- Tautan Drive tidak boleh memuat nama orang.
 
 ## 7. Gambar
 
@@ -95,7 +97,7 @@ Foto anggota dianggap media internal: disimpan privat, disajikan lewat signed UR
 | File berbahaya lolos allowlist | Malware di perangkat pengguna | Attachment-only, nosniff, allowlist ketat, tidak ada eksekusi di server |
 | PDF berisi exploit viewer | Compromise perangkat | Tidak ada preview inline; pengguna mengunduh dan membuka di viewer sendiri |
 | Penyalahgunaan storage | Biaya dan kuota | Batas ukuran, rate limit upload, kuota per hari per pengguna |
-| Dokumen privat bocor lewat URL | Kebocoran data | Signed URL 5 menit, bucket privat, audit unduhan |
+| Dokumen privat bocor lewat URL | Kebocoran data | Sharing Drive `Restricted`, API berizin, audit unduhan |
 
 Malware scanning masuk backlog pasca-MVP dengan kriteria: tersedia layanan scanning, ada alur karantina, dan ada wewenang admin untuk merilis file.
 

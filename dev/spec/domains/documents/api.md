@@ -2,27 +2,27 @@
 
 Kontrak endpoint dokumen. Path CMS relatif terhadap `/api/v1`; endpoint publik di `/api/v1/public`.
 
-**Versi:** 0.1 · **Status:** Draft · **Domain:** `src/modules/documents` · **Terakhir diperbarui:** 2026-11-28
+**Versi:** 0.2 · **Status:** Draft · **Domain:** `src/modules/documents` · **Terakhir diperbarui:** 2026-12-11
 
 ## 1. Ringkasan endpoint
 
 | Method | Path | Permission | Keterangan |
 | :--- | :--- | :--- | :--- |
 | GET | `/documents` | `documents.read` | Daftar dokumen CMS |
-| POST | `/documents` | `documents.upload` | Unggah dokumen + versi 1 |
+| POST | `/documents` | `documents.upload` | Daftarkan dokumen + versi 1 |
 | GET | `/documents/:id` | `documents.read` | Detail + versi |
 | PATCH | `/documents/:id` | `documents.update` | Ubah metadata/visibilitas |
-| POST | `/documents/:id/versions` | `documents.upload` | Unggah versi baru |
+| POST | `/documents/:id/versions` | `documents.upload` | Tambah versi baru |
 | GET | `/documents/:id/versions` | `documents.read` | Daftar versi |
-| POST | `/documents/:id/versions/:versionId/download` | `documents.read` + `documents.private.read` | Signed URL versi |
-| POST | `/documents/:id/download` | `documents.read` + `documents.private.read` | Signed URL current |
+| POST | `/documents/:id/versions/:versionId/download` | `documents.read` + `documents.private.read` | Tautan Drive versi |
+| POST | `/documents/:id/download` | `documents.read` + `documents.private.read` | Tautan Drive current |
 | POST | `/documents/:id/archive` | `documents.archive` | Arsipkan |
 | POST | `/documents/:id/restore` | `documents.archive` | Pulihkan |
 | GET | `/documents/number-rules` | `documents.read` | Format nomor |
 | PATCH | `/documents/number-rules/:category` | `documents.number.manage` | Ubah format |
 | GET | `/public/documents` | publik | Daftar dokumen publik |
 | GET | `/public/documents/:id` | publik | Detail publik |
-| GET | `/public/documents/:id/download` | publik | Unduh dengan attachment |
+| GET | `/public/documents/:id/download` | publik | Redirect ke Google Drive |
 
 ## 2. Objek dokumen CMS
 
@@ -46,9 +46,9 @@ Kontrak endpoint dokumen. Path CMS relatif terhadap `/api/v1`; endpoint publik d
     "id": "...",
     "versionNumber": 1,
     "originalFilename": "SK-Majelis.pdf",
+    "driveUrl": "https://drive.google.com/file/d/.../view",
     "mimeType": "application/pdf",
     "sizeBytes": 524288,
-    "checksumSha256": "...",
     "changeNote": "Versi awal",
     "uploadedBy": { "id": "...", "fullName": "Sekretaris" },
     "createdAt": "2026-11-20T10:00:00+07:00"
@@ -69,23 +69,26 @@ Respons koleksi ringkas: `id`, `documentNumber`, `category`, `title`, `visibilit
 
 ### POST `/documents`
 
-`multipart/form-data`:
+Body JSON:
 
 | Field | Tipe | Wajib | Aturan |
 | :--- | :--- | :--- | :--- |
-| `file` | file | ya | pdf/docx/xlsx, maks 20 MB |
+| `driveUrl` | string | ya | berkas Google Drive HTTPS |
+| `mimeType` | enum | ya | `application/pdf`, DOCX, XLSX |
+| `originalFilename` | string | tidak | maks 255, ekstensi cocok |
+| `sizeBytes` | integer | tidak | 1–20.971.520 |
 | `title` | string | ya | 3–150 |
 | `description` | string | tidak | maks 500 |
 | `category` | enum | ya | 6 kategori |
 | `documentDate` | date | ya | tidak masa depan |
 | `visibility` | enum | tidak | default `PRIVATE` |
-| `tags` | string/JSON | tidak | maks 10 |
-| `metadata` | JSON string | kondisional | schema kategori |
+| `tags` | string[] | tidak | maks 10 |
+| `metadata` | object | kondisional | schema kategori |
 | `administrationId` | uuid | tidak | harus ada |
 
 Respons `201` objek dokumen + `Location`. Nomor dibuat server.
 
-Error: 422 `DOC_METADATA_REQUIRED`, `DOC_METADATA_INVALID`, `DOC_ADMINISTRATION_NOT_FOUND`, `UPLOAD_TOO_LARGE`, `UPLOAD_TYPE_NOT_ALLOWED`, `UPLOAD_CONTENT_MISMATCH`; 409 `DOC_NUMBER_CONFLICT`; 503 `SERVICE_UNAVAILABLE`.
+Error: 422 `DOC_METADATA_REQUIRED`, `DOC_METADATA_INVALID`, `DOC_ADMINISTRATION_NOT_FOUND`, `VALIDATION_ERROR`; 409 `DOC_NUMBER_CONFLICT`.
 
 ### GET `/documents/:id`
 
@@ -108,21 +111,21 @@ Body parsial:
 }
 ```
 
-Kategori dan nomor tidak dapat diubah. Visibilitas berubah memindahkan file sebelum commit.
+Kategori dan nomor tidak dapat diubah. Visibilitas berubah tanpa memindahkan berkas.
 
 Error: 409 `DOC_ARCHIVED`, `DOC_STALE_DATA`; 422 `DOC_CATEGORY_IMMUTABLE`, `DOC_NUMBER_IMMUTABLE`, `DOC_METADATA_INVALID`.
 
 ### POST `/documents/:id/versions`
 
-`multipart/form-data`: `file`, `changeNote` (5–300).
+Body JSON: `driveUrl`, `mimeType`, `originalFilename` (opsional), `sizeBytes` (opsional), `changeNote` (5–300).
 
 Respons `201` objek versi baru; versi lama tidak current. Nomor tidak berubah.
 
-Error: 409 `DOC_VERSION_CONFLICT`; 422 `DOC_ARCHIVED`, `DOC_VERSION_DUPLICATE`, `DOC_VERSION_LIMIT`, `UPLOAD_*`.
+Error: 409 `DOC_VERSION_CONFLICT`; 422 `DOC_ARCHIVED`, `DOC_VERSION_DUPLICATE`, `DOC_VERSION_LIMIT`, `VALIDATION_ERROR`.
 
 ### GET `/documents/:id/versions`
 
-Respons daftar versi: `id`, `versionNumber`, `isCurrent`, `originalFilename`, `mimeType`, `sizeBytes`, `changeNote`, `uploadedBy`, `createdAt`.
+Respons daftar versi: `id`, `versionNumber`, `isCurrent`, `originalFilename`, `driveUrl`, `mimeType`, `sizeBytes`, `changeNote`, `uploadedBy`, `createdAt`.
 
 ### POST `/documents/:id/download`
 
@@ -133,14 +136,14 @@ Respons `200`:
 ```json
 {
   "data": {
-    "url": "https://storage.example.com/private-documents/...?signature=...",
-    "expiresAt": "2026-11-28T08:05:00+07:00",
+    "url": "https://drive.google.com/file/d/.../view",
+    "provider": "google_drive",
     "filename": "Surat-Keputusan-Majelis-2026.pdf"
   }
 }
 ```
 
-URL berlaku 5 menit. Error: 403 `DOC_PRIVATE_ACCESS_DENIED`; 410 `DOC_DOWNLOAD_EXPIRED`; 404.
+Tautan tidak kedaluwarsa dan mengikuti izin sharing Google Drive. Error: 403 `DOC_PRIVATE_ACCESS_DENIED`; 404.
 
 ### POST `/documents/:id/archive`
 
@@ -228,20 +231,20 @@ Hanya `visibility = 'PUBLIC' AND status = 'ACTIVE'` dengan current version. Cach
 
 ### GET `/api/v1/public/documents/:id`
 
-Metadata + `downloadUrl`; tidak menampilkan path storage. Error 404.
+Metadata + `downloadUrl`; tidak menampilkan `driveUrl`. Error 404.
 
 ### GET `/api/v1/public/documents/:id/download`
 
-Stream file current dengan header:
+Redirect `302` ke tautan Google Drive versi current dengan header:
 
 ```text
-Content-Type: application/pdf
-Content-Disposition: attachment; filename="Surat-Keputusan-Majelis-2026.pdf"
-X-Content-Type-Options: nosniff
+Location: https://drive.google.com/file/d/.../view
 Cache-Control: private, no-store
+Referrer-Policy: no-referrer
+X-Content-Type-Options: nosniff
 ```
 
-Error 404 bila bukan publik/aktif; 410 `DOC_DOWNLOAD_EXPIRED` tidak berlaku untuk stream langsung.
+Error 404 bila bukan publik/aktif.
 
 ## 6. Pemetaan error
 
@@ -251,16 +254,14 @@ Error 404 bila bukan publik/aktif; 410 `DOC_DOWNLOAD_EXPIRED` tidak berlaku untu
 | 403 | `DOC_PRIVATE_ACCESS_DENIED`, `FORBIDDEN` | Tanpa izin unduh |
 | 404 | `DOC_NOT_FOUND` | Dokumen tidak ada |
 | 409 | `DOC_ARCHIVED`, `DOC_NUMBER_CONFLICT`, `DOC_VERSION_CONFLICT`, `DOC_STALE_DATA`, `DOC_NOT_ARCHIVED` | Konflik |
-| 410 | `DOC_DOWNLOAD_EXPIRED` | Signed URL kedaluwarsa |
-| 422 | `DOC_*`, `UPLOAD_*` | Validasi |
+| 422 | `DOC_*`, `VALIDATION_ERROR` | Validasi |
 | 429 | `RATE_LIMITED` | Terlalu banyak request |
-| 503 | `SERVICE_UNAVAILABLE` | Storage gagal |
 
 ## 7. Rate limit
 
 | Endpoint | Batas |
 | :--- | :--- |
-| Upload/versi | 20/jam per akun |
+| Pendaftaran/versi | 20/jam per akun |
 | Mutasi metadata | 60/menit per akun |
 | Download CMS | 120/jam per akun |
 | Baca publik | 240/menit per IP |

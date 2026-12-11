@@ -189,6 +189,38 @@ enum AdministrationParticipantRole {
   @@map("administration_participant_role")
 }
 
+enum DocumentCategory {
+  ADMINISTRASI
+  KEUANGAN
+  HUKUM
+  NOTULEN
+  KEBIJAKAN
+  LAINNYA
+
+  @@map("document_category")
+}
+
+enum DocumentVisibility {
+  PUBLIC
+  PRIVATE
+
+  @@map("document_visibility")
+}
+
+enum DocumentStatus {
+  ACTIVE
+  ARCHIVED
+
+  @@map("document_status")
+}
+
+enum DocumentResetPeriod {
+  YEAR
+  NEVER
+
+  @@map("document_reset_period")
+}
+
 enum AdministrationAction {
   CREATED
   UPDATED
@@ -299,6 +331,10 @@ model User {
   notificationRulesCreated       NotificationRule[]             @relation("NotificationRuleCreatedBy")
   notificationRulesUpdated       NotificationRule[]             @relation("NotificationRuleUpdatedBy")
   notificationPreferences        NotificationPreference[]
+  documentsCreated               Document[]                     @relation("DocumentCreatedBy")
+  documentsUpdated               Document[]                     @relation("DocumentUpdatedBy")
+  documentVersionsUploaded       DocumentVersion[]              @relation("DocumentVersionUploadedBy")
+  documentNumberRulesUpdated     DocumentNumberRule[]           @relation("DocumentNumberRuleUpdatedBy")
 
   @@index([status])
   @@index([fullName])
@@ -1163,6 +1199,7 @@ model Administration {
   documents         AdministrationDocument[]
   histories         AdministrationHistory[]
   deathConfirmation DeathConfirmation?
+  generalDocuments  Document[]
 
   @@index([status, eventDate(sort: Desc)])
   @@index([typeId])
@@ -1252,6 +1289,79 @@ model AdministrationHistory {
   @@index([administrationId, createdAt(sort: Desc)])
   @@index([actorId])
   @@map("administration_histories")
+}
+
+model DocumentNumberRule {
+  id           String              @id @default(uuid(7)) @db.Uuid
+  category     DocumentCategory    @unique
+  code         String              @db.VarChar(5)
+  format       String              @db.VarChar(100)
+  nextNumber   Int                 @default(1) @map("next_number")
+  resetPeriod  DocumentResetPeriod @default(YEAR) @map("reset_period")
+  lastResetYear Int?               @map("last_reset_year")
+  updatedBy    String?             @map("updated_by") @db.Uuid
+  updatedAt    DateTime            @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  updatedByUser User? @relation("DocumentNumberRuleUpdatedBy", fields: [updatedBy], references: [id], onDelete: SetNull)
+
+  @@unique([code])
+  @@map("document_number_rules")
+}
+
+model Document {
+  id               String             @id @default(uuid(7)) @db.Uuid
+  documentNumber   String?            @unique @map("document_number") @db.VarChar(100)
+  category         DocumentCategory
+  title            String             @db.VarChar(150)
+  description      String?            @db.Text
+  documentDate     DateTime           @map("document_date") @db.Date
+  visibility       DocumentVisibility @default(PRIVATE)
+  status           DocumentStatus     @default(ACTIVE)
+  administrationId String?            @map("administration_id") @db.Uuid
+  tags             String[]           @default([])
+  metadata         Json               @default("{}") @db.JsonB
+  issuedAt         DateTime?          @map("issued_at") @db.Timestamptz(6)
+  archivedAt       DateTime?          @map("archived_at") @db.Timestamptz(6)
+  archiveReason    String?            @map("archive_reason") @db.Text
+  createdBy        String             @map("created_by") @db.Uuid
+  updatedBy        String             @map("updated_by") @db.Uuid
+  createdAt        DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime           @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  administration Administration?  @relation(fields: [administrationId], references: [id], onDelete: SetNull)
+  createdByUser  User             @relation("DocumentCreatedBy", fields: [createdBy], references: [id], onDelete: Restrict)
+  updatedByUser  User             @relation("DocumentUpdatedBy", fields: [updatedBy], references: [id], onDelete: Restrict)
+  versions       DocumentVersion[]
+
+  @@index([visibility, status, documentDate(sort: Desc)])
+  @@index([category, status, documentDate(sort: Desc)])
+  @@index([administrationId])
+  @@index([issuedAt(sort: Desc)])
+  @@map("documents")
+}
+
+model DocumentVersion {
+  id               String   @id @default(uuid(7)) @db.Uuid
+  documentId       String   @map("document_id") @db.Uuid
+  versionNumber    Int      @map("version_number")
+  isCurrent        Boolean  @default(false) @map("is_current")
+  originalFilename String?  @map("original_filename") @db.VarChar(255)
+  driveUrl         String   @map("drive_url") @db.VarChar(1000)
+  driveFileId      String   @map("drive_file_id") @db.VarChar(100)
+  mimeType         String   @map("mime_type") @db.VarChar(100)
+  sizeBytes        Int?     @map("size_bytes")
+  changeNote       String?  @map("change_note") @db.VarChar(300)
+  uploadedBy       String   @map("uploaded_by") @db.Uuid
+  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  document       Document @relation(fields: [documentId], references: [id], onDelete: Restrict)
+  uploadedByUser User     @relation("DocumentVersionUploadedBy", fields: [uploadedBy], references: [id], onDelete: Restrict)
+
+  @@unique([documentId, versionNumber])
+  @@unique([documentId, driveFileId])
+  @@index([documentId, versionNumber(sort: Desc)])
+  @@index([isCurrent])
+  @@map("document_versions")
 }
 
 model ChartOfAccount {

@@ -1,8 +1,37 @@
 # Progress — Backend Foundation
 
-Branch aktif: `feature/backend-scheduler-and-event-notifications` (dari `development` yang sudah menerima merge finance).
+Branch aktif: `feature/backend-documents` (dari `development` yang sudah menerima merge scheduler dan notifikasi event).
 Sumber kebenaran: `dev/spec/`; arsip: `dev/doc/`.
 Format: entri terbaru di atas.
+
+## 2026-12-11 — Documents pindah ke Google Drive
+
+- Keputusan: berkas dokumen tidak lagi disimpan di Cloudinary; `document_versions` menyimpan `drive_url` dan `drive_file_id`. Cloudinary hanya untuk gambar.
+- Migration `20261211120000_documents_drive_links` diterapkan ke Neon (18 migration total): menambah kolom Drive, menghapus kolom storage/checksum, membuat `original_filename` dan `size_bytes` opsional, unique `(document_id, drive_file_id)`, serta constraint URL/ID Drive. Migrasi menolak jalan bila sudah ada versi lama.
+- API berubah: `POST /documents` dan `POST /documents/:id/versions` menerima JSON (`driveUrl`, `mimeType`, `originalFilename`, `sizeBytes`), bukan multipart. `POST /documents/:id/download` mengembalikan `{ url, provider: "google_drive", filename }`; unduhan publik redirect 302 ke Drive.
+- Validator tautan Drive dipakai bersama dengan administration di `src/lib/google-drive.ts`. Folder dan Google Docs ditolak untuk dokumen.
+- Visibilitas hanya mengubah akses API; berkas tidak dipindah. Dokumen privat wajib memakai sharing Drive `Restricted`.
+- `storage.ts`, `files.ts`, dan dependency `file-type` dihapus. Verifikasi: `npm test`, lint, typecheck, build.
+- Belum: UI dokumen, pemindaian malware (ADR-012), dan penyesuaian sharing Drive otomatis.
+
+## 2026-12-05 — Documents selesai (backend core)
+
+- Schema dokumen ditambahkan: enum kategori/visibilitas/status/periode reset, `Document`, `DocumentVersion`, dan `DocumentNumberRule`; relasi ke `User` untuk pembuat/pengubah/pengunggah versi dan ke `Administration` sebagai tautan opsional. Nomor, kategori, `issued_at`, serta tanggal dokumen dijaga trigger database; dokumen/versi tidak dapat dihapus.
+- Migration `20261205120000_add_documents` diterapkan ke Neon (17 migration total): tabel, constraint metadata/tag/ukuran/MIME, partial unique satu versi `is_current`, GIN tag dan trigram judul, trigger nomor immutable, tanggal WIB, `updated_at`, dan larangan hapus. Seed menambahkan 6 aturan nomor per kategori tanpa menimpa `next_number` yang sudah berjalan.
+- Modul `src/modules/documents` mencakup:
+  - validasi upload PDF/DOCX/XLSX maksimal 20 MB dengan allowlist MIME/ekstensi, verifikasi magic bytes `file-type`, checksum SHA-256, dan nama file sistem;
+  - adapter Cloudinary `raw` dengan tipe `upload` untuk publik dan `private` untuk privat, pemindahan tipe saat visibilitas berubah, signed download 5 menit, serta proxy unduhan publik tanpa membuka URL storage;
+  - penomoran atomik per kategori (`FOR UPDATE`), reset tahunan, retry bentrok maksimal 3, pratinjau format, metadata wajib per kategori, versioning append-only maksimal 50 dengan satu versi aktif, arsip/pulihkan, dan optimistic concurrency `expectedUpdatedAt`;
+  - rate limit, audit create/update/visibilitas/versi/arsip/pulihkan/aturan nomor/unduhan privat, dan audit agregat harian unduhan publik;
+  - cache tag `documents-public` untuk daftar/detail publik dan invalidasi saat dokumen publik berubah.
+- API CMS `/api/v1/documents*` dan publik `/api/v1/public/documents*` dibuat dengan route tipis, permission `documents.*`, CSRF/origin guard untuk mutasi, serta streaming unduhan publik berheader attachment/nosniff.
+- Catatan operasional: akun Cloudinary saat ini menolak akses langsung CDN `raw` publik (401), sehingga semua unduhan—termasuk dokumen publik—memakai signed download API Cloudinary. Uji nyata memastikan aset privat tidak dapat diakses lewat URL publik dan signed URL tetap bekerja setelah perpindahan tipe.
+- Verifikasi: `npm run lint`, `npm run typecheck`, `npm test` 23 file/181 test, dan `npm run build` lolos. Smoke end-to-end ke Neon + Cloudinary mencakup create, list, unduh privat, versi baru, pindah ke publik, public list/detail/download via HTTP, arsip, dan pulihkan; aset serta data uji dibersihkan dan trigger dipulihkan.
+- Belum dikerjakan:
+  - UI CMS dokumen dan halaman publik dokumen belum dibuat;
+  - pemindaian malware tetap ditunda sesuai ADR-012; mitigasi yang aktif adalah allowlist, magic bytes, nama sistem, signed URL, dan larangan render inline;
+  - kuota/limit Cloudinary dan masa retensi aset belum ditetapkan untuk produksi;
+  - backup dan job pemeliharaan dokumen belum diaktifkan (`BACKUP_ENABLED=false`).
 
 ## 2026-12-05 — Scheduler dan notifikasi peserta event
 
