@@ -1,8 +1,23 @@
 # Progress — Backend Foundation
 
-Branch aktif: `feature/backend-contact` (dari `development` yang sudah menerima merge documents).
+Branch aktif: `feature/backend-faq` (dari `development` yang sudah menerima merge contact).
 Sumber kebenaran: `dev/spec/`; arsip: `dev/doc/`.
 Format: entri terbaru di atas.
+
+## 2026-12-15 — FAQ selesai (backend core)
+
+- Schema FAQ ditambahkan: enum `faq_status`/`faq_revision_action`, `FaqCategory`, `Faq`, dan `FaqRevision`; relasi ke `User` untuk pembuat/pengubah/penerbit/revisi. Migration `20261215120000_add_faq` diterapkan ke Neon (20 migration total) dengan constraint panjang/status/unggulan/arsip, unique case-insensitive nama kategori, partial unique `featured_order`, index publik + trigram, trigger batas 5 unggulan, trigger revisi append-only, dan larangan hapus FAQ.
+- Modul `src/modules/faq` mencakup:
+  - CRUD kategori dengan pengecekan slug/nama, larangan hapus kategori yang masih dipakai, dan hitungan `faqCount`/`publishedCount`;
+  - create/update FAQ `DRAFT`, publish, arsip dengan alasan, daftar riwayat, snapshot revisi, dan restore yang membuat revisi baru tanpa mengubah status/`publishedAt`;
+  - optimistic concurrency `expectedUpdatedAt`, permission `faq.read`/`faq.manage`/`faq.publish`, serta syarat `faq.publish` untuk mengubah FAQ terbit;
+  - sanitasi server-side memakai `sanitize-html` (allowlist strong/b/em/i/p/br/ul/ol/li/a, hanya http/https/mailto), penolakan gambar/embed/script/style, perhitungan `answerText`, dan `FAQ_CONTENT_SANITIZED` bila input berubah;
+  - cache publik tag `faq`/`faq:homepage` dan invalidasi saat publish/archive/restore/update, rate limit 60/menit mutasi dan 240/menit baca.
+- API CMS `/api/v1/faq*` dan publik `/api/v1/public/faq*` dibuat. Respons publik memakai `cache-control: public, s-maxage=300, stale-while-revalidate=600`; `successResponse` tidak lagi menimpa header cache bila route sudah menentukannya.
+- Seed kategori FAQ (`umum`, `ibadah`, `keanggotaan`, `pelayanan`) ditambahkan, tetapi hanya dijalankan bila sudah ada pengguna aktif dengan akses konten karena `created_by` wajib.
+- Verifikasi: `npm test` 25 file/205 test, `npm run lint`, `npm run typecheck`, `npm run build` lolos; `prisma migrate status` up to date. Smoke service ke Neon mencakup kategori, create, publish, update unggulan, daftar revisi, restore, arsip, daftar/detail; data smoke dibersihkan.
+- Belum: UI CMS/publik FAQ, pengujian HTTP end-to-end dengan akun nyata, dan validasi JSON-LD `FAQPage` (bagian UI).
+- Perubahan belum di-commit; branch `feature/backend-faq` siap direview.
 
 ## 2026-12-15 — Contact selesai (backend core)
 

@@ -238,6 +238,24 @@ enum ContactReplyStatus {
   @@map("contact_reply_status")
 }
 
+enum FaqStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+
+  @@map("faq_status")
+}
+
+enum FaqRevisionAction {
+  CREATED
+  UPDATED
+  PUBLISHED
+  ARCHIVED
+  RESTORED
+
+  @@map("faq_revision_action")
+}
+
 enum AdministrationAction {
   CREATED
   UPDATED
@@ -356,6 +374,12 @@ model User {
   contactMessagesResolved        ContactMessage[]               @relation("ContactMessageResolvedBy")
   contactMessagesSpam            ContactMessage[]               @relation("ContactMessageSpamBy")
   contactReplies                 ContactReply[]                 @relation("ContactReplyCreatedBy")
+  faqCategoriesCreated           FaqCategory[]                  @relation("FaqCategoryCreatedBy")
+  faqCategoriesUpdated           FaqCategory[]                  @relation("FaqCategoryUpdatedBy")
+  faqsCreated                    Faq[]                          @relation("FaqCreatedBy")
+  faqsUpdated                    Faq[]                          @relation("FaqUpdatedBy")
+  faqsPublished                  Faq[]                          @relation("FaqPublishedBy")
+  faqRevisions                   FaqRevision[]                  @relation("FaqRevisionChangedBy")
 
   @@index([status])
   @@index([fullName])
@@ -1313,15 +1337,15 @@ model AdministrationHistory {
 }
 
 model DocumentNumberRule {
-  id           String              @id @default(uuid(7)) @db.Uuid
-  category     DocumentCategory    @unique
-  code         String              @db.VarChar(5)
-  format       String              @db.VarChar(100)
-  nextNumber   Int                 @default(1) @map("next_number")
-  resetPeriod  DocumentResetPeriod @default(YEAR) @map("reset_period")
-  lastResetYear Int?               @map("last_reset_year")
-  updatedBy    String?             @map("updated_by") @db.Uuid
-  updatedAt    DateTime            @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  id            String              @id @default(uuid(7)) @db.Uuid
+  category      DocumentCategory    @unique
+  code          String              @db.VarChar(5)
+  format        String              @db.VarChar(100)
+  nextNumber    Int                 @default(1) @map("next_number")
+  resetPeriod   DocumentResetPeriod @default(YEAR) @map("reset_period")
+  lastResetYear Int?                @map("last_reset_year")
+  updatedBy     String?             @map("updated_by") @db.Uuid
+  updatedAt     DateTime            @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   updatedByUser User? @relation("DocumentNumberRuleUpdatedBy", fields: [updatedBy], references: [id], onDelete: SetNull)
 
@@ -1349,9 +1373,9 @@ model Document {
   createdAt        DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt        DateTime           @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  administration Administration?  @relation(fields: [administrationId], references: [id], onDelete: SetNull)
-  createdByUser  User             @relation("DocumentCreatedBy", fields: [createdBy], references: [id], onDelete: Restrict)
-  updatedByUser  User             @relation("DocumentUpdatedBy", fields: [updatedBy], references: [id], onDelete: Restrict)
+  administration Administration?   @relation(fields: [administrationId], references: [id], onDelete: SetNull)
+  createdByUser  User              @relation("DocumentCreatedBy", fields: [createdBy], references: [id], onDelete: Restrict)
+  updatedByUser  User              @relation("DocumentUpdatedBy", fields: [updatedBy], references: [id], onDelete: Restrict)
   versions       DocumentVersion[]
 
   @@index([visibility, status, documentDate(sort: Desc)])
@@ -1386,24 +1410,24 @@ model DocumentVersion {
 }
 
 model ContactMessage {
-  id            String        @id @default(uuid(7)) @db.Uuid
-  name          String        @db.VarChar(100)
-  email         String        @db.VarChar(120)
-  subject       String        @db.VarChar(150)
-  message       String        @db.Text
-  status        ContactStatus @default(NEW)
-  consentAt     DateTime      @map("consent_at") @db.Timestamptz(6)
-  ipHash        String        @map("ip_hash") @db.Char(64)
-  userAgent     String?       @map("user_agent") @db.VarChar(500)
-  firstReadAt   DateTime?     @map("first_read_at") @db.Timestamptz(6)
-  firstReadBy   String?       @map("first_read_by") @db.Uuid
-  resolvedAt    DateTime?     @map("resolved_at") @db.Timestamptz(6)
-  resolvedBy    String?       @map("resolved_by") @db.Uuid
-  spamAt        DateTime?     @map("spam_at") @db.Timestamptz(6)
-  spamBy        String?       @map("spam_by") @db.Uuid
-  spamReason    String?       @map("spam_reason") @db.Text
-  createdAt     DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt     DateTime      @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  id          String        @id @default(uuid(7)) @db.Uuid
+  name        String        @db.VarChar(100)
+  email       String        @db.VarChar(120)
+  subject     String        @db.VarChar(150)
+  message     String        @db.Text
+  status      ContactStatus @default(NEW)
+  consentAt   DateTime      @map("consent_at") @db.Timestamptz(6)
+  ipHash      String        @map("ip_hash") @db.Char(64)
+  userAgent   String?       @map("user_agent") @db.VarChar(500)
+  firstReadAt DateTime?     @map("first_read_at") @db.Timestamptz(6)
+  firstReadBy String?       @map("first_read_by") @db.Uuid
+  resolvedAt  DateTime?     @map("resolved_at") @db.Timestamptz(6)
+  resolvedBy  String?       @map("resolved_by") @db.Uuid
+  spamAt      DateTime?     @map("spam_at") @db.Timestamptz(6)
+  spamBy      String?       @map("spam_by") @db.Uuid
+  spamReason  String?       @map("spam_reason") @db.Text
+  createdAt   DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime      @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   firstReadByUser User?          @relation("ContactMessageFirstReadBy", fields: [firstReadBy], references: [id], onDelete: SetNull)
   resolvedByUser  User?          @relation("ContactMessageResolvedBy", fields: [resolvedBy], references: [id], onDelete: SetNull)
@@ -1438,6 +1462,73 @@ model ContactReply {
   @@index([messageId, createdAt(sort: Desc)])
   @@index([status])
   @@map("contact_replies")
+}
+
+model FaqCategory {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  name        String   @db.VarChar(80)
+  slug        String   @unique @db.VarChar(80)
+  description String?  @db.VarChar(200)
+  sortOrder   Int      @default(0) @map("sort_order") @db.SmallInt
+  isActive    Boolean  @default(true) @map("is_active")
+  createdBy   String   @map("created_by") @db.Uuid
+  updatedBy   String   @map("updated_by") @db.Uuid
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  createdByUser User  @relation("FaqCategoryCreatedBy", fields: [createdBy], references: [id], onDelete: Restrict)
+  updatedByUser User  @relation("FaqCategoryUpdatedBy", fields: [updatedBy], references: [id], onDelete: Restrict)
+  faqs          Faq[]
+
+  @@index([isActive, sortOrder])
+  @@map("faq_categories")
+}
+
+model Faq {
+  id            String    @id @default(uuid(7)) @db.Uuid
+  categoryId    String    @map("category_id") @db.Uuid
+  question      String    @db.VarChar(150)
+  answerHtml    String    @map("answer_html") @db.Text
+  answerText    String    @map("answer_text") @db.Text
+  status        FaqStatus @default(DRAFT)
+  isFeatured    Boolean   @default(false) @map("is_featured")
+  featuredOrder Int?      @map("featured_order") @db.SmallInt
+  publishedAt   DateTime? @map("published_at") @db.Timestamptz(6)
+  publishedBy   String?   @map("published_by") @db.Uuid
+  archivedAt    DateTime? @map("archived_at") @db.Timestamptz(6)
+  archiveReason String?   @map("archive_reason") @db.VarChar(300)
+  createdBy     String    @map("created_by") @db.Uuid
+  updatedBy     String    @map("updated_by") @db.Uuid
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  category        FaqCategory   @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  createdByUser   User          @relation("FaqCreatedBy", fields: [createdBy], references: [id], onDelete: Restrict)
+  updatedByUser   User          @relation("FaqUpdatedBy", fields: [updatedBy], references: [id], onDelete: Restrict)
+  publishedByUser User?         @relation("FaqPublishedBy", fields: [publishedBy], references: [id], onDelete: SetNull)
+  revisions       FaqRevision[]
+
+  @@index([status, categoryId, publishedAt(sort: Desc)])
+  @@index([isFeatured, featuredOrder])
+  @@index([categoryId, status])
+  @@map("faqs")
+}
+
+model FaqRevision {
+  id             String            @id @default(uuid(7)) @db.Uuid
+  faqId          String            @map("faq_id") @db.Uuid
+  revisionNumber Int               @map("revision_number")
+  action         FaqRevisionAction
+  snapshot       Json              @db.JsonB
+  changedBy      String            @map("changed_by") @db.Uuid
+  createdAt      DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  faq           Faq  @relation(fields: [faqId], references: [id], onDelete: Restrict)
+  changedByUser User @relation("FaqRevisionChangedBy", fields: [changedBy], references: [id], onDelete: Restrict)
+
+  @@unique([faqId, revisionNumber])
+  @@index([faqId, revisionNumber(sort: Desc)])
+  @@map("faq_revisions")
 }
 
 model ChartOfAccount {

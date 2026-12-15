@@ -35,7 +35,10 @@ export function successResponse<T>(data: T, options: SuccessOptions = {}): NextR
 
   const headers = new Headers(options.headers);
   headers.set("x-request-id", requestId);
-  headers.set("cache-control", "no-store");
+
+  if (!headers.has("cache-control")) {
+    headers.set("cache-control", "no-store");
+  }
 
   return NextResponse.json(body, {
     status: options.status ?? 200,
