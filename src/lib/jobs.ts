@@ -1,11 +1,13 @@
 import { randomUUID } from "node:crypto";
 import { ApiError } from "@/lib/api/errors";
 import { env } from "@/lib/env";
+import { processContactReplyQueue } from "@/modules/contact/service";
 import { autoCompletePastEvents } from "@/modules/events/jobs";
 import { processNotificationEmailQueue } from "@/modules/notifications/dispatch";
 
 export const SCHEDULED_JOBS = [
   "notifications-email",
+  "contact-replies",
   "events-auto-complete",
   "daily",
 ] as const;
@@ -106,6 +108,13 @@ async function runUnlocked(job: ScheduledJob) {
     };
   }
 
+  if (job === "contact-replies") {
+    return {
+      job,
+      result: await processContactReplyQueue(),
+    };
+  }
+
   if (job === "events-auto-complete") {
     return {
       job,
@@ -114,11 +123,12 @@ async function runUnlocked(job: ScheduledJob) {
   }
 
   const email = await processNotificationEmailQueue();
+  const contact = await processContactReplyQueue();
   const events = await autoCompletePastEvents();
 
   return {
     job,
-    result: { email, events },
+    result: { email, contact, events },
   };
 }
 

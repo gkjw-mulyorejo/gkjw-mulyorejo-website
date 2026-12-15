@@ -221,6 +221,23 @@ enum DocumentResetPeriod {
   @@map("document_reset_period")
 }
 
+enum ContactStatus {
+  NEW
+  IN_PROGRESS
+  RESOLVED
+  SPAM
+
+  @@map("contact_status")
+}
+
+enum ContactReplyStatus {
+  QUEUED
+  SENT
+  FAILED
+
+  @@map("contact_reply_status")
+}
+
 enum AdministrationAction {
   CREATED
   UPDATED
@@ -335,6 +352,10 @@ model User {
   documentsUpdated               Document[]                     @relation("DocumentUpdatedBy")
   documentVersionsUploaded       DocumentVersion[]              @relation("DocumentVersionUploadedBy")
   documentNumberRulesUpdated     DocumentNumberRule[]           @relation("DocumentNumberRuleUpdatedBy")
+  contactMessagesRead            ContactMessage[]               @relation("ContactMessageFirstReadBy")
+  contactMessagesResolved        ContactMessage[]               @relation("ContactMessageResolvedBy")
+  contactMessagesSpam            ContactMessage[]               @relation("ContactMessageSpamBy")
+  contactReplies                 ContactReply[]                 @relation("ContactReplyCreatedBy")
 
   @@index([status])
   @@index([fullName])
@@ -1362,6 +1383,61 @@ model DocumentVersion {
   @@index([documentId, versionNumber(sort: Desc)])
   @@index([isCurrent])
   @@map("document_versions")
+}
+
+model ContactMessage {
+  id            String        @id @default(uuid(7)) @db.Uuid
+  name          String        @db.VarChar(100)
+  email         String        @db.VarChar(120)
+  subject       String        @db.VarChar(150)
+  message       String        @db.Text
+  status        ContactStatus @default(NEW)
+  consentAt     DateTime      @map("consent_at") @db.Timestamptz(6)
+  ipHash        String        @map("ip_hash") @db.Char(64)
+  userAgent     String?       @map("user_agent") @db.VarChar(500)
+  firstReadAt   DateTime?     @map("first_read_at") @db.Timestamptz(6)
+  firstReadBy   String?       @map("first_read_by") @db.Uuid
+  resolvedAt    DateTime?     @map("resolved_at") @db.Timestamptz(6)
+  resolvedBy    String?       @map("resolved_by") @db.Uuid
+  spamAt        DateTime?     @map("spam_at") @db.Timestamptz(6)
+  spamBy        String?       @map("spam_by") @db.Uuid
+  spamReason    String?       @map("spam_reason") @db.Text
+  createdAt     DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime      @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  firstReadByUser User?          @relation("ContactMessageFirstReadBy", fields: [firstReadBy], references: [id], onDelete: SetNull)
+  resolvedByUser  User?          @relation("ContactMessageResolvedBy", fields: [resolvedBy], references: [id], onDelete: SetNull)
+  spamByUser      User?          @relation("ContactMessageSpamBy", fields: [spamBy], references: [id], onDelete: SetNull)
+  replies         ContactReply[]
+
+  @@index([status, createdAt(sort: Desc)])
+  @@index([createdAt(sort: Desc)])
+  @@index([email, createdAt(sort: Desc)])
+  @@index([ipHash, createdAt(sort: Desc)])
+  @@index([firstReadAt])
+  @@map("contact_messages")
+}
+
+model ContactReply {
+  id                String             @id @default(uuid(7)) @db.Uuid
+  messageId         String             @map("message_id") @db.Uuid
+  body              String             @db.Text
+  recipientEmail    String             @map("recipient_email") @db.VarChar(120)
+  status            ContactReplyStatus @default(QUEUED)
+  providerMessageId String?            @map("provider_message_id") @db.VarChar(200)
+  errorMessage      String?            @map("error_message") @db.VarChar(500)
+  attempts          Int                @default(0) @db.SmallInt
+  createdBy         String             @map("created_by") @db.Uuid
+  createdAt         DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  sentAt            DateTime?          @map("sent_at") @db.Timestamptz(6)
+  lastAttemptAt     DateTime?          @map("last_attempt_at") @db.Timestamptz(6)
+
+  message       ContactMessage @relation(fields: [messageId], references: [id], onDelete: Restrict)
+  createdByUser User           @relation("ContactReplyCreatedBy", fields: [createdBy], references: [id], onDelete: Restrict)
+
+  @@index([messageId, createdAt(sort: Desc)])
+  @@index([status])
+  @@map("contact_replies")
 }
 
 model ChartOfAccount {

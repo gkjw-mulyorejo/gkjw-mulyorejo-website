@@ -1,8 +1,17 @@
 # Progress — Backend Foundation
 
-Branch aktif: `feature/backend-documents` (dari `development` yang sudah menerima merge scheduler dan notifikasi event).
+Branch aktif: `feature/backend-contact` (dari `development` yang sudah menerima merge documents).
 Sumber kebenaran: `dev/spec/`; arsip: `dev/doc/`.
 Format: entri terbaru di atas.
+
+## 2026-12-15 — Contact selesai (backend core)
+
+- Schema kontak ditambahkan: enum `contact_status`/`contact_reply_status`, `ContactMessage`, dan `ContactReply`; relasi ke `User` untuk pembaca pertama, penyelesai, penanda spam, dan pembuat balasan. Migration `20261212120000_add_contact` diterapkan ke Neon (19 migration total) dengan constraint email/panjang/status, index status/tanggal, dan GIN trigram untuk nama/email/subjek.
+- Form publik `POST /api/v1/public/contact` memakai JSON, honeypot `website`, consent, normalisasi email lowercase, dan idempotency key 10 menit. Rate limit Redis: 3/10 menit per email, 10/10 menit per IP; Redis gagal berarti 503 dan pesan tidak disimpan. IP disimpan sebagai HMAC-SHA256, user agent maks 500 karakter, respons selalu `202 { received: true }`.
+- CMS mencakup daftar dengan filter status/tanggal/pencarian + hitungan per status, detail yang mengisi `firstReadAt` sekali, perubahan status dengan transisi yang divalidasi, balasan email ter-queue, retry maksimal 3, dan hard delete dengan konfirmasi `HAPUS`.
+- Balasan memakai snapshot `recipientEmail`; body di-escape saat membentuk email. Worker `processContactReplyQueue` terpasang di job scheduler `contact-replies` dan `daily`, tetapi pengiriman Resend nyata belum diuji end-to-end.
+- Notifikasi `CONTACT_MESSAGE_RECEIVED` dikirim best effort ke rule yang sudah ada. Audit tidak menyimpan isi pesan/email/subjek; rate limit diaudit agregat per jam per IP hash.
+- Verifikasi: `npm test`, lint, typecheck, build.
 
 ## 2026-12-11 — Documents pindah ke Google Drive
 
