@@ -78,6 +78,29 @@ export async function recordRateLimitFailure(
   ]);
 }
 
+export async function consumeRateLimit(
+  key: string,
+  windowSeconds: number,
+): Promise<number> {
+  const [count] = await pipeline([
+    ["INCR", key],
+    ["EXPIRE", key, windowSeconds, "NX"],
+  ]);
+
+  return toNumber(count);
+}
+
+export async function claimOneTimeKey(
+  key: string,
+  windowSeconds: number,
+): Promise<boolean> {
+  const [result] = await pipeline([
+    ["SET", key, "1", "NX", "EX", windowSeconds],
+  ]);
+
+  return result === "OK";
+}
+
 export async function clearRateLimit(key: string): Promise<void> {
   await pipeline([["DEL", key]]);
 }
