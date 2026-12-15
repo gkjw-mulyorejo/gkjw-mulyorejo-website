@@ -76,6 +76,13 @@ export const roleSeedData = [
   },
 ] as const;
 
+export const faqCategorySeedData = [
+  { name: "Umum", slug: "umum", sortOrder: 0 },
+  { name: "Ibadah", slug: "ibadah", sortOrder: 10 },
+  { name: "Keanggotaan", slug: "keanggotaan", sortOrder: 20 },
+  { name: "Pelayanan", slug: "pelayanan", sortOrder: 30 },
+] as const;
+
 export const memberCategorySeedData = [
   {
     code: "BAPTIS",

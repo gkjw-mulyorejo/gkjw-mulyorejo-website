@@ -5,6 +5,7 @@ import { env } from "../../src/lib/env";
 import {
   administrationTypeSeedData,
   documentNumberRuleSeedData,
+  faqCategorySeedData,
   financeCategorySeedData,
   financeCoaSeedData,
   memberCategorySeedData,
@@ -44,6 +45,7 @@ function splitPermissionCode(code: string): { module: string; action: string } {
 async function main(): Promise<void> {
   const roleByCode = new Map<string, { id: string }>();
   const permissionByCode = new Map<string, { id: string }>();
+  let faqCategoryCount = 0;
 
   await prisma.$transaction(
     async (tx) => {
@@ -180,6 +182,48 @@ async function main(): Promise<void> {
         }
       }
 
+      const faqActor = await tx.user.findFirst({
+        where: {
+          status: "ACTIVE",
+          roles: {
+            some: {
+              role: {
+                code: {
+                  in: ["super_admin", "admin_gereja", "pengelola_konten"],
+                },
+              },
+            },
+          },
+        },
+        orderBy: { createdAt: "asc" },
+        select: { id: true },
+      });
+
+      if (!faqActor) {
+        console.warn(
+          "Seed kategori FAQ dilewati: belum ada pengguna aktif dengan akses konten.",
+        );
+      } else {
+        for (const category of faqCategorySeedData) {
+          await tx.faqCategory.upsert({
+            where: { slug: category.slug },
+            create: {
+              name: category.name,
+              slug: category.slug,
+              sortOrder: category.sortOrder,
+              createdBy: faqActor.id,
+              updatedBy: faqActor.id,
+            },
+            update: {
+              name: category.name,
+              sortOrder: category.sortOrder,
+              updatedBy: faqActor.id,
+            },
+          });
+          faqCategoryCount += 1;
+        }
+      }
+
       for (const category of ministryCategorySeedData) {
         await tx.ministryCategory.upsert({
           where: { code: category.code },
@@ -306,7 +350,7 @@ async function main(): Promise<void> {
   );
 
   console.log(
-    `Seed selesai: ${roleSeedData.length} role, ${permissionSeedData.length} permission, ${memberCategorySeedData.length} kategori anggota, ${administrationTypeSeedData.length} jenis administrasi, ${documentNumberRuleSeedData.length} aturan nomor dokumen, ${ministryCategorySeedData.length} kategori komisi, ${worshipCategorySeedData.length} kategori ibadah, ${organizationPositionSeedData.length} posisi organisasi, ${financeCoaSeedData.length} COA, ${financeCategorySeedData.length} kategori transaksi, ${notificationTemplateSeedData.length} template notifikasi, ${notificationRuleSeedData.length} rule notifikasi, periode 3 tahun.`,
+    `Seed selesai: ${roleSeedData.length} role, ${permissionSeedData.length} permission, ${memberCategorySeedData.length} kategori anggota, ${administrationTypeSeedData.length} jenis administrasi, ${documentNumberRuleSeedData.length} aturan nomor dokumen, ${faqCategoryCount} kategori FAQ, ${ministryCategorySeedData.length} kategori komisi, ${worshipCategorySeedData.length} kategori ibadah, ${organizationPositionSeedData.length} posisi organisasi, ${financeCoaSeedData.length} COA, ${financeCategorySeedData.length} kategori transaksi, ${notificationTemplateSeedData.length} template notifikasi, ${notificationRuleSeedData.length} rule notifikasi, periode 3 tahun.`,
   );
 }
 
