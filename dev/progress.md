@@ -1,8 +1,19 @@
 # Progress — Backend Foundation
 
-Branch aktif: `feature/backend-content` (dari `development` yang sudah menerima merge FAQ).
+Branch aktif: `feature/backend-website-config` (dari `development` setelah merge PR #17).
 Sumber kebenaran: `dev/spec/`; arsip: `dev/doc/`.
 Format: entri terbaru di atas.
+
+## 2026-12-17 — Website Config selesai (backend core)
+
+- Schema konfigurasi website ditambahkan: `NavigationItem`, `AnnouncementBar`, `SeasonalTheme`, `WebsiteSettings` beserta relasi `User`. Migration `20261217120000_add_website_config` diterapkan ke Neon (22 migration total).
+- Constraint/trigger database: lokasi/link/target/nav URL dan batas panjang, footer wajib `group_label`, label unik case-insensitive per lokasi+induk, trigger kedalaman maksimal dua level, trigger maksimal 5 pengumuman aktif, unique `slug` tema, partial unique satu `force_active`, exclusion `btree_gist` periode tema terjadwal, singleton `website_settings.id = 1`, validasi sosial/URL/email, dan trigger `updated_at` settings.
+- Modul `src/modules/website-config` mencakup navigasi header/footer dan reorder atomik, teks + tautan sosial footer, pengumuman berperiode dengan batas 5 aktif, tema musiman terjadwal/manual/hero, pengaturan situs, unggah logo/favicon/OG image, serta resolver konfigurasi publik. Semua mutasi memakai permission, CSRF/origin guard di route, rate limit, optimistic concurrency `expectedUpdatedAt` untuk settings/footer, audit, dan invalidasi cache.
+- Aturan utama: URL internal diawali `/`, tanpa `//`, tanpa spasi, dan tidak menuju `/cms`; URL eksternal hanya `https://`; header maksimal 7 top-level/12 total; footer maksimal 4 grup/8 tautan per grup; pengumuman aktif berdasarkan periode; kontras primary terhadap putih minimal 4,5:1; tema manual mengalahkan jadwal; `{year}` copyright diganti tahun berjalan WIB; metadata publik memakai fallback nama/tagline/deskripsi.
+- API CMS `/api/v1/website-config/*` dan publik `GET /api/v1/public/site-config` dibuat. Cache publik memakai tag `site:config`, `site:announcements`, `site:theme`, `site:all` dan header `public, s-maxage=300, stale-while-revalidate=600`; rate limit publik 240/menit, baca 240/menit, mutasi 60/menit, upload 20/jam.
+- Seed `website_settings` idempotent dibuat. Seed navigasi default mengikuti pola FAQ: hanya berjalan bila sudah ada pengguna aktif dengan akses konten karena `created_by` wajib; pada seed saat ini belum ada aktor sehingga navigasi belum terisi.
+- Verifikasi: `npm test` 31 file/230 test, `npm run lint`, `npm run typecheck`, dan `npm run build` lolos. Smoke service ke Neon mencakup settings/stale/meta/sosial, navigasi validasi URL/depth/confirm/hapus, batas pengumuman, tema kontras/efektif/overlap/aktivasi/hapus, dan daftar tema. Smoke HTTP publik mengembalikan 200 dengan header cache benar; seluruh data/audit/user smoke dibersihkan dan trigger audit aktif kembali. Unggah logo/favicon/OG/hero via Cloudinary dan UI CMS/publik belum diuji.
+- Perubahan belum di-commit; branch `feature/backend-website-config` siap direview.
 
 ## 2026-12-16 — Content selesai (backend core)
 

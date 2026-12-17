@@ -418,6 +418,14 @@ model User {
   contentsPublished              Content[]                      @relation("ContentPublishedBy")
   contentMediaCreated            ContentMedia[]                 @relation("ContentMediaCreatedBy")
   contentRevisionsChanged        ContentRevision[]              @relation("ContentRevisionChangedBy")
+  navigationItemsCreated         NavigationItem[]               @relation("NavigationCreatedBy")
+  navigationItemsUpdated         NavigationItem[]               @relation("NavigationUpdatedBy")
+  announcementsCreated           AnnouncementBar[]              @relation("AnnouncementCreatedBy")
+  announcementsUpdated           AnnouncementBar[]              @relation("AnnouncementUpdatedBy")
+  seasonalThemesCreated          SeasonalTheme[]                @relation("SeasonalThemeCreatedBy")
+  seasonalThemesUpdated          SeasonalTheme[]                @relation("SeasonalThemeUpdatedBy")
+  seasonalThemesActivated        SeasonalTheme[]                @relation("SeasonalThemeActivatedBy")
+  websiteSettingsUpdated         WebsiteSettings[]              @relation("WebsiteSettingsUpdatedBy")
 
   @@index([status])
   @@index([fullName])
@@ -1627,11 +1635,11 @@ model Content {
   createdAt       DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt       DateTime      @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  category        ContentCategory       @relation(fields: [categoryId], references: [id], onDelete: Restrict)
-  event           Event?                @relation(fields: [eventId], references: [id], onDelete: SetNull)
-  createdByUser   User                  @relation("ContentCreatedBy", fields: [createdBy], references: [id], onDelete: Restrict)
-  updatedByUser   User                  @relation("ContentUpdatedBy", fields: [updatedBy], references: [id], onDelete: Restrict)
-  publishedByUser User?                 @relation("ContentPublishedBy", fields: [publishedBy], references: [id], onDelete: SetNull)
+  category        ContentCategory        @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  event           Event?                 @relation(fields: [eventId], references: [id], onDelete: SetNull)
+  createdByUser   User                   @relation("ContentCreatedBy", fields: [createdBy], references: [id], onDelete: Restrict)
+  updatedByUser   User                   @relation("ContentUpdatedBy", fields: [updatedBy], references: [id], onDelete: Restrict)
+  publishedByUser User?                  @relation("ContentPublishedBy", fields: [publishedBy], references: [id], onDelete: SetNull)
   tagAssignments  ContentTagAssignment[]
   media           ContentMedia[]
   revisions       ContentRevision[]
@@ -1698,6 +1706,113 @@ model ContentRevision {
   @@unique([contentId, revisionNumber])
   @@index([contentId, revisionNumber(sort: Desc)])
   @@map("content_revisions")
+}
+
+model NavigationItem {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  location   String   @db.VarChar(10)
+  parentId   String?  @map("parent_id") @db.Uuid
+  groupLabel String?  @map("group_label") @db.VarChar(40)
+  groupOrder Int      @default(0) @map("group_order") @db.SmallInt
+  label      String   @db.VarChar(50)
+  linkType   String   @map("link_type") @db.VarChar(10)
+  url        String   @db.VarChar(500)
+  target     String   @default("SELF") @db.VarChar(6)
+  sortOrder  Int      @default(0) @map("sort_order") @db.SmallInt
+  isActive   Boolean  @default(true) @map("is_active")
+  createdBy  String   @map("created_by") @db.Uuid
+  updatedBy  String   @map("updated_by") @db.Uuid
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt  DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  parent        NavigationItem?  @relation("NavigationHierarchy", fields: [parentId], references: [id], onDelete: Cascade)
+  children      NavigationItem[] @relation("NavigationHierarchy")
+  createdByUser User             @relation("NavigationCreatedBy", fields: [createdBy], references: [id], onDelete: Restrict)
+  updatedByUser User             @relation("NavigationUpdatedBy", fields: [updatedBy], references: [id], onDelete: Restrict)
+
+  @@index([location, parentId, sortOrder])
+  @@index([location, isActive, sortOrder])
+  @@map("navigation_items")
+}
+
+model AnnouncementBar {
+  id        String    @id @default(uuid(7)) @db.Uuid
+  message   String    @db.VarChar(200)
+  linkLabel String?   @map("link_label") @db.VarChar(40)
+  linkUrl   String?   @map("link_url") @db.VarChar(500)
+  linkType  String?   @map("link_type") @db.VarChar(10)
+  startsAt  DateTime  @default(now()) @map("starts_at") @db.Timestamptz(6)
+  endsAt    DateTime? @map("ends_at") @db.Timestamptz(6)
+  isActive  Boolean   @default(true) @map("is_active")
+  sortOrder Int       @default(0) @map("sort_order") @db.SmallInt
+  createdBy String    @map("created_by") @db.Uuid
+  updatedBy String    @map("updated_by") @db.Uuid
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  createdByUser User @relation("AnnouncementCreatedBy", fields: [createdBy], references: [id], onDelete: Restrict)
+  updatedByUser User @relation("AnnouncementUpdatedBy", fields: [updatedBy], references: [id], onDelete: Restrict)
+
+  @@index([isActive, startsAt, endsAt, sortOrder])
+  @@index([endsAt])
+  @@map("announcement_bars")
+}
+
+model SeasonalTheme {
+  id           String    @id @default(uuid(7)) @db.Uuid
+  name         String    @db.VarChar(60)
+  slug         String    @unique @db.VarChar(60)
+  description  String?   @db.VarChar(200)
+  primaryColor String    @map("primary_color") @db.VarChar(7)
+  accentColor  String    @map("accent_color") @db.VarChar(7)
+  surfaceColor String    @map("surface_color") @db.VarChar(7)
+  heroImageUrl String?   @map("hero_image_url") @db.Text
+  heroAltText  String?   @map("hero_alt_text") @db.VarChar(150)
+  startsAt     DateTime? @map("starts_at") @db.Timestamptz(6)
+  endsAt       DateTime? @map("ends_at") @db.Timestamptz(6)
+  isEnabled    Boolean   @default(false) @map("is_enabled")
+  forceActive  Boolean   @default(false) @map("force_active")
+  activatedAt  DateTime? @map("activated_at") @db.Timestamptz(6)
+  activatedBy  String?   @map("activated_by") @db.Uuid
+  createdBy    String    @map("created_by") @db.Uuid
+  updatedBy    String    @map("updated_by") @db.Uuid
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  activatedByUser User? @relation("SeasonalThemeActivatedBy", fields: [activatedBy], references: [id], onDelete: SetNull)
+  createdByUser   User  @relation("SeasonalThemeCreatedBy", fields: [createdBy], references: [id], onDelete: Restrict)
+  updatedByUser   User  @relation("SeasonalThemeUpdatedBy", fields: [updatedBy], references: [id], onDelete: Restrict)
+
+  @@index([isEnabled, startsAt, endsAt])
+  @@map("seasonal_themes")
+}
+
+model WebsiteSettings {
+  id              Int      @id @default(1) @db.SmallInt
+  churchName      String   @map("church_name") @db.VarChar(120)
+  tagline         String?  @db.VarChar(120)
+  description     String?  @db.VarChar(500)
+  logoUrl         String?  @map("logo_url") @db.Text
+  logoAltText     String?  @map("logo_alt_text") @db.VarChar(120)
+  faviconUrl      String?  @map("favicon_url") @db.Text
+  address         String?  @db.VarChar(300)
+  phone           String?  @db.VarChar(20)
+  whatsapp        String?  @db.VarChar(15)
+  email           String?  @db.VarChar(120)
+  mapUrl          String?  @map("map_url") @db.Text
+  socialLinks     Json     @default("[]") @map("social_links") @db.JsonB
+  footerAbout     String?  @map("footer_about") @db.VarChar(300)
+  footerCopyright String?  @map("footer_copyright") @db.VarChar(120)
+  metaTitle       String?  @map("meta_title") @db.VarChar(60)
+  metaDescription String?  @map("meta_description") @db.VarChar(160)
+  ogImageUrl      String?  @map("og_image_url") @db.Text
+  timezone        String   @default("Asia/Jakarta") @db.VarChar(50)
+  updatedBy       String?  @map("updated_by") @db.Uuid
+  updatedAt       DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
+
+  updatedByUser User? @relation("WebsiteSettingsUpdatedBy", fields: [updatedBy], references: [id], onDelete: SetNull)
+
+  @@map("website_settings")
 }
 
 model ChartOfAccount {

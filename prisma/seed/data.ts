@@ -862,3 +862,40 @@ export const contentTagSeedData = [
   { name: "acara", slug: "acara" },
   { name: "renungan", slug: "renungan" },
 ] as const;
+
+export const websiteSettingsSeedData = {
+  churchName: "GKJW Jemaat Mulyorejo",
+  tagline: "Bersekutu, Melayani, Bersaksi",
+  description: "Website resmi GKJW Jemaat Mulyorejo.",
+  address: "Jl. Mulyorejo No. 1, Surabaya",
+  phone: "(031) 1234567",
+  whatsapp: "6281234567890",
+  email: "info@gkjwmulyorejo.or.id",
+  footerAbout: "GKJW Jemaat Mulyorejo melayani dan bersekutu bersama seluruh jemaat.",
+  footerCopyright: "© {year} GKJW Jemaat Mulyorejo",
+  metaTitle: "GKJW Jemaat Mulyorejo",
+  metaDescription: "Website resmi GKJW Jemaat Mulyorejo.",
+  timezone: "Asia/Jakarta",
+} as const;
+
+export const navigationSeedData = [
+  { key: "header-beranda", location: "HEADER", parentKey: null, groupLabel: null, groupOrder: 0, label: "Beranda", linkType: "INTERNAL", url: "/", target: "SELF", sortOrder: 0 },
+  { key: "header-tentang", location: "HEADER", parentKey: null, groupLabel: null, groupOrder: 0, label: "Tentang", linkType: "INTERNAL", url: "/tentang", target: "SELF", sortOrder: 1 },
+  { key: "header-profil", location: "HEADER", parentKey: "header-tentang", groupLabel: null, groupOrder: 0, label: "Profil", linkType: "INTERNAL", url: "/tentang/profil", target: "SELF", sortOrder: 0 },
+  { key: "header-sejarah", location: "HEADER", parentKey: "header-tentang", groupLabel: null, groupOrder: 0, label: "Sejarah", linkType: "INTERNAL", url: "/tentang/sejarah", target: "SELF", sortOrder: 1 },
+  { key: "header-visi-misi", location: "HEADER", parentKey: "header-tentang", groupLabel: null, groupOrder: 0, label: "Visi & Misi", linkType: "INTERNAL", url: "/tentang/visi-misi", target: "SELF", sortOrder: 2 },
+  { key: "header-ibadah", location: "HEADER", parentKey: null, groupLabel: null, groupOrder: 0, label: "Ibadah", linkType: "INTERNAL", url: "/ibadah", target: "SELF", sortOrder: 2 },
+  { key: "header-pelayanan", location: "HEADER", parentKey: null, groupLabel: null, groupOrder: 0, label: "Pelayanan", linkType: "INTERNAL", url: "/pelayanan", target: "SELF", sortOrder: 3 },
+  { key: "header-berita", location: "HEADER", parentKey: null, groupLabel: null, groupOrder: 0, label: "Berita", linkType: "INTERNAL", url: "/berita", target: "SELF", sortOrder: 4 },
+  { key: "header-galeri", location: "HEADER", parentKey: null, groupLabel: null, groupOrder: 0, label: "Galeri", linkType: "INTERNAL", url: "/galeri", target: "SELF", sortOrder: 5 },
+  { key: "header-kontak", location: "HEADER", parentKey: null, groupLabel: null, groupOrder: 0, label: "Kontak", linkType: "INTERNAL", url: "/kontak", target: "SELF", sortOrder: 6 },
+  { key: "footer-tentang", location: "FOOTER", parentKey: null, groupLabel: "Tentang", groupOrder: 0, label: "Tentang", linkType: "INTERNAL", url: "/tentang", target: "SELF", sortOrder: 0 },
+  { key: "footer-profil", location: "FOOTER", parentKey: "footer-tentang", groupLabel: "Tentang", groupOrder: 0, label: "Profil", linkType: "INTERNAL", url: "/tentang/profil", target: "SELF", sortOrder: 0 },
+  { key: "footer-sejarah", location: "FOOTER", parentKey: "footer-tentang", groupLabel: "Tentang", groupOrder: 0, label: "Sejarah", linkType: "INTERNAL", url: "/tentang/sejarah", target: "SELF", sortOrder: 1 },
+  { key: "footer-pelayanan", location: "FOOTER", parentKey: null, groupLabel: "Pelayanan", groupOrder: 1, label: "Pelayanan", linkType: "INTERNAL", url: "/pelayanan", target: "SELF", sortOrder: 1 },
+  { key: "footer-ibadah", location: "FOOTER", parentKey: "footer-pelayanan", groupLabel: "Pelayanan", groupOrder: 1, label: "Ibadah", linkType: "INTERNAL", url: "/ibadah", target: "SELF", sortOrder: 0 },
+  { key: "footer-komisi", location: "FOOTER", parentKey: "footer-pelayanan", groupLabel: "Pelayanan", groupOrder: 1, label: "Komisi", linkType: "INTERNAL", url: "/pelayanan/komisi", target: "SELF", sortOrder: 1 },
+  { key: "footer-kontak", location: "FOOTER", parentKey: null, groupLabel: "Kontak", groupOrder: 2, label: "Kontak", linkType: "INTERNAL", url: "/kontak", target: "SELF", sortOrder: 2 },
+  { key: "footer-kontak-link", location: "FOOTER", parentKey: "footer-kontak", groupLabel: "Kontak", groupOrder: 2, label: "Kontak", linkType: "INTERNAL", url: "/kontak", target: "SELF", sortOrder: 0 },
+  { key: "footer-lokasi", location: "FOOTER", parentKey: "footer-kontak", groupLabel: "Kontak", groupOrder: 2, label: "Lokasi", linkType: "INTERNAL", url: "/kontak/lokasi", target: "SELF", sortOrder: 1 },
+] as const;
