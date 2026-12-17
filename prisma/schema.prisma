@@ -2226,6 +2226,31 @@ model AuditLogAccess {
   @@map("audit_log_accesses")
 }
 
+model SystemErrorLog {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  fingerprint    String   @db.Char(64)
+  errorCode      String   @default("INTERNAL_SERVER_ERROR") @map("error_code") @db.VarChar(80)
+  message        String   @db.Text
+  module         String   @default("unknown") @db.VarChar(40)
+  environment    String   @default("production") @db.VarChar(20)
+  severity       String   @default("ERROR") @db.VarChar(10)
+  stackTrace     String?  @map("stack_trace") @db.Text
+  stackTruncated Boolean  @default(false) @map("stack_truncated")
+  requestId      String?  @map("request_id") @db.VarChar(100)
+  actorLabel     String?  @map("actor_label") @db.VarChar(200)
+  context        Json     @default("{}") @db.JsonB
+  occurredAt     DateTime @map("occurred_at") @db.Timestamptz(6)
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([occurredAt(sort: Desc)])
+  @@index([fingerprint, occurredAt(sort: Desc)])
+  @@index([severity, occurredAt(sort: Desc)])
+  @@index([module, occurredAt(sort: Desc)])
+  @@index([errorCode, occurredAt(sort: Desc)])
+  @@index([requestId])
+  @@map("system_error_logs")
+}
+
 model NotificationTemplate {
   id          String   @id @default(uuid(7)) @db.Uuid
   code        String   @db.VarChar(50)

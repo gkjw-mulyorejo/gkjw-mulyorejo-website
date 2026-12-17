@@ -1,8 +1,19 @@
 # Progress — Backend Foundation
 
-Branch aktif: `feature/backend-gallery` (dari `development` setelah merge PR #18).
+Branch aktif: `feature/backend-monitoring` (dari `development` setelah merge PR #19).
 Sumber kebenaran: `dev/spec/`; arsip: `dev/doc/`.
 Format: entri terbaru di atas.
+
+## 2026-12-17 — Monitoring selesai (backend core)
+
+- Model `SystemErrorLog` dan migration `20261217140000_add_monitoring` diterapkan ke Neon (24 migration total): kolom metadata/stack/context/occurred_at, check fingerprint 64 hex, error code stabil, panjang pesan 1–2.000, modul, environment `production`, severity, batas stack 20.000/request 100/actor 200/context 4 KB, batas waktu kejadian +5 menit, index grouping/severity/module/error code, serta trigger append-only yang menolak UPDATE/DELETE biasa.
+- Modul `src/modules/monitoring` mencakup schema ingest/filter/export, sanitizer PII/token/query string/path stack relatif, normalisasi fingerprint (UUID, timestamp, ID berprefix, angka panjang, query/fragment, frame aplikasi pertama bukan `node_modules`), serializer ringkas/detail, service ingest/summary/group/list/detail/export, alert error berulang, retensi, reporter error server, dan parser HTTP.
+- API dibuat: `POST /api/v1/internal/monitoring/errors` (token `X-Monitoring-Token`, batas body 64 KB, rate 600/menit/token, environment non-production `202 accepted:false`, validasi waktu 5 menit), `GET /api/v1/monitoring/summary`, `/monitoring/errors/groups`, `/monitoring/errors`, `/monitoring/errors/:id`, dan `/monitoring/errors/export`; seluruh endpoint baca SA memakai permission `monitoring.read`, stack hanya dengan `monitoring.detail.read`, audit `MONITORING_DETAIL_VIEWED`/`MONITORING_EXPORTED`, rate limit 120/menit baca, 60/menit detail, 5/jam export, serta 405 untuk mutasi.
+- Filter `dateFrom`/`dateTo` inklusif WIB default 24 jam/maks 7 hari, `severity`, `module`, `errorCode`, `fingerprint` (12 prefix atau 64 exact), `requestId`, `q` pesan maks 100, pagination maks 100; summary menyediakan total/fatal/modul terdampak/grup, 5 grup teratas, dan seri 24 jam atau bucket harian maks 7 titik. Export CSV/XLSX maks 10.000 baris tanpa stack/context/actor, aman formula injection, nama file `monitoring-errors-YYYYMMDD-HHmm`.
+- Job `monitoring-repeated-errors` mengirim `SYSTEM_ERROR_REPEATED` untuk ≥10 occurrence per fingerprint dalam 1 jam dengan dedupe `error:{fingerprint}:{YYYY-MM-DD-HH}` tanpa mengganggu ingest; job `monitoring-retention` menghapus baris >90 hari per batch 5.000 (maks 20 batch) dan ikut dijalankan pada job `daily`.
+- Integrasi `withApi`/`withApiContext`: error tak tertangani non-production tidak dikirim; di production reporter mengirim payload tersanitasi setelah respons dengan retry 1x dan tidak melaporkan error dari endpoint ingest sendiri.
+- Verifikasi: `npm test` 36 file/252 test, `npm run lint`, `npm run typecheck`, `npm run build`, dan `prisma migrate status` up to date. Smoke service ke Neon mencakup ingest production/non-production, validasi waktu, redaksi PII/query/context/stack, pemotongan stack 25.000, fingerprint sama/beda, summary/grup/list/detail, pembatasan stack, audit detail/export, CSV/XLSX, trigger update/delete, retensi 90 hari, alert 10 occurrence + dedupe; seluruh data/audit/notifikasi smoke sudah dibersihkan. Smoke HTTP production server memverifikasi 401 token salah, 202 non-production, 413 payload >64 KB, 401 tanpa session, dan 405 DELETE.
+- Batas/catatan: trigger retensi memakai setting transaksi lokal `app.monitoring_retention` karena belum ada role database operasional terpisah di environment; registrasi cron produksi untuk `monitoring-repeated-errors`/`monitoring-retention` belum dilakukan; pengujian HTTP dashboard dengan akun SA nyata, UI, dan pengiriman email alert nyata belum diuji. Perubahan belum di-commit; branch `feature/backend-monitoring` siap direview.
 
 ## 2026-12-17 — Gallery selesai (backend core)
 
