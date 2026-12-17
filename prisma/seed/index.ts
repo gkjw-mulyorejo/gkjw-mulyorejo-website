@@ -4,6 +4,8 @@ import { PrismaClient } from "../../src/generated/prisma/client";
 import { env } from "../../src/lib/env";
 import {
   administrationTypeSeedData,
+  contentCategorySeedData,
+  contentTagSeedData,
   documentNumberRuleSeedData,
   faqCategorySeedData,
   financeCategorySeedData,
@@ -46,6 +48,7 @@ async function main(): Promise<void> {
   const roleByCode = new Map<string, { id: string }>();
   const permissionByCode = new Map<string, { id: string }>();
   let faqCategoryCount = 0;
+  let contentCategoryCount = 0;
 
   await prisma.$transaction(
     async (tx) => {
@@ -180,6 +183,30 @@ async function main(): Promise<void> {
             },
           });
         }
+      }
+
+      for (const category of contentCategorySeedData) {
+        await tx.contentCategory.upsert({
+          where: { slug: category.slug },
+          create: {
+            name: category.name,
+            slug: category.slug,
+            sortOrder: category.sortOrder,
+          },
+          update: {
+            name: category.name,
+            sortOrder: category.sortOrder,
+          },
+        });
+        contentCategoryCount += 1;
+      }
+
+      for (const tag of contentTagSeedData) {
+        await tx.contentTag.upsert({
+          where: { slug: tag.slug },
+          create: tag,
+          update: { name: tag.name },
+        });
       }
 
       const faqActor = await tx.user.findFirst({
@@ -350,7 +377,7 @@ async function main(): Promise<void> {
   );
 
   console.log(
-    `Seed selesai: ${roleSeedData.length} role, ${permissionSeedData.length} permission, ${memberCategorySeedData.length} kategori anggota, ${administrationTypeSeedData.length} jenis administrasi, ${documentNumberRuleSeedData.length} aturan nomor dokumen, ${faqCategoryCount} kategori FAQ, ${ministryCategorySeedData.length} kategori komisi, ${worshipCategorySeedData.length} kategori ibadah, ${organizationPositionSeedData.length} posisi organisasi, ${financeCoaSeedData.length} COA, ${financeCategorySeedData.length} kategori transaksi, ${notificationTemplateSeedData.length} template notifikasi, ${notificationRuleSeedData.length} rule notifikasi, periode 3 tahun.`,
+    `Seed selesai: ${roleSeedData.length} role, ${permissionSeedData.length} permission, ${memberCategorySeedData.length} kategori anggota, ${administrationTypeSeedData.length} jenis administrasi, ${documentNumberRuleSeedData.length} aturan nomor dokumen, ${faqCategoryCount} kategori FAQ, ${contentCategoryCount} kategori konten, ${contentTagSeedData.length} tag konten, ${ministryCategorySeedData.length} kategori komisi, ${worshipCategorySeedData.length} kategori ibadah, ${organizationPositionSeedData.length} posisi organisasi, ${financeCoaSeedData.length} COA, ${financeCategorySeedData.length} kategori transaksi, ${notificationTemplateSeedData.length} template notifikasi, ${notificationRuleSeedData.length} rule notifikasi, periode 3 tahun.`,
   );
 }
 

@@ -256,6 +256,37 @@ enum FaqRevisionAction {
   @@map("faq_revision_action")
 }
 
+enum ContentType {
+  NEWS
+  ANNOUNCEMENT
+  DEVOTIONAL
+  PAGE
+
+  @@map("content_type")
+}
+
+enum ContentStatus {
+  DRAFT
+  SCHEDULED
+  PUBLISHED
+  ARCHIVED
+
+  @@map("content_status")
+}
+
+enum ContentRevisionAction {
+  CREATED
+  UPDATED
+  PUBLISHED
+  SCHEDULED
+  SCHEDULE_CANCELLED
+  ARCHIVED
+  RESTORED
+  SEO_UPDATED
+
+  @@map("content_revision_action")
+}
+
 enum AdministrationAction {
   CREATED
   UPDATED
@@ -380,6 +411,13 @@ model User {
   faqsUpdated                    Faq[]                          @relation("FaqUpdatedBy")
   faqsPublished                  Faq[]                          @relation("FaqPublishedBy")
   faqRevisions                   FaqRevision[]                  @relation("FaqRevisionChangedBy")
+  contentCategoriesCreated       ContentCategory[]              @relation("ContentCategoryCreatedBy")
+  contentCategoriesUpdated       ContentCategory[]              @relation("ContentCategoryUpdatedBy")
+  contentsCreated                Content[]                      @relation("ContentCreatedBy")
+  contentsUpdated                Content[]                      @relation("ContentUpdatedBy")
+  contentsPublished              Content[]                      @relation("ContentPublishedBy")
+  contentMediaCreated            ContentMedia[]                 @relation("ContentMediaCreatedBy")
+  contentRevisionsChanged        ContentRevision[]              @relation("ContentRevisionChangedBy")
 
   @@index([status])
   @@index([fullName])
@@ -1091,6 +1129,7 @@ model Event {
   schedules     EventSchedule[]
   registration  EventRegistration?
   participants  EventParticipant[]
+  contents      Content[]
 
   @@index([status, firstScheduleDate])
   @@index([isPublic, status])
@@ -1529,6 +1568,136 @@ model FaqRevision {
   @@unique([faqId, revisionNumber])
   @@index([faqId, revisionNumber(sort: Desc)])
   @@map("faq_revisions")
+}
+
+model ContentCategory {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  name        String   @db.VarChar(80)
+  slug        String   @unique @db.VarChar(80)
+  description String?  @db.VarChar(200)
+  sortOrder   Int      @default(0) @map("sort_order") @db.SmallInt
+  isActive    Boolean  @default(true) @map("is_active")
+  createdBy   String?  @map("created_by") @db.Uuid
+  updatedBy   String?  @map("updated_by") @db.Uuid
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  createdByUser User?     @relation("ContentCategoryCreatedBy", fields: [createdBy], references: [id], onDelete: SetNull)
+  updatedByUser User?     @relation("ContentCategoryUpdatedBy", fields: [updatedBy], references: [id], onDelete: SetNull)
+  contents      Content[]
+
+  @@index([isActive, sortOrder])
+  @@map("content_categories")
+}
+
+model ContentTag {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  name      String   @db.VarChar(40)
+  slug      String   @unique @db.VarChar(40)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  assignments ContentTagAssignment[]
+
+  @@map("content_tags")
+}
+
+model Content {
+  id              String        @id @default(uuid(7)) @db.Uuid
+  type            ContentType
+  categoryId      String        @map("category_id") @db.Uuid
+  title           String        @db.VarChar(150)
+  slug            String        @unique @db.VarChar(120)
+  excerpt         String?       @db.VarChar(300)
+  body            String        @db.Text
+  status          ContentStatus @default(DRAFT)
+  eventId         String?       @map("event_id") @db.Uuid
+  isFeatured      Boolean       @default(false) @map("is_featured")
+  metaTitle       String?       @map("meta_title") @db.VarChar(60)
+  metaDescription String?       @map("meta_description") @db.VarChar(160)
+  ogTitle         String?       @map("og_title") @db.VarChar(70)
+  ogDescription   String?       @map("og_description") @db.VarChar(200)
+  ogImageUrl      String?       @map("og_image_url") @db.Text
+  scheduledAt     DateTime?     @map("scheduled_at") @db.Timestamptz(6)
+  publishedAt     DateTime?     @map("published_at") @db.Timestamptz(6)
+  archivedAt      DateTime?     @map("archived_at") @db.Timestamptz(6)
+  archiveReason   String?       @map("archive_reason") @db.VarChar(300)
+  publishedBy     String?       @map("published_by") @db.Uuid
+  createdBy       String        @map("created_by") @db.Uuid
+  updatedBy       String        @map("updated_by") @db.Uuid
+  createdAt       DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime      @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  category        ContentCategory       @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  event           Event?                @relation(fields: [eventId], references: [id], onDelete: SetNull)
+  createdByUser   User                  @relation("ContentCreatedBy", fields: [createdBy], references: [id], onDelete: Restrict)
+  updatedByUser   User                  @relation("ContentUpdatedBy", fields: [updatedBy], references: [id], onDelete: Restrict)
+  publishedByUser User?                 @relation("ContentPublishedBy", fields: [publishedBy], references: [id], onDelete: SetNull)
+  tagAssignments  ContentTagAssignment[]
+  media           ContentMedia[]
+  revisions       ContentRevision[]
+
+  @@index([status, publishedAt(sort: Desc)])
+  @@index([type, status, publishedAt(sort: Desc)])
+  @@index([categoryId, status])
+  @@index([eventId])
+  @@index([scheduledAt])
+  @@map("content")
+}
+
+model ContentTagAssignment {
+  contentId String @map("content_id") @db.Uuid
+  tagId     String @map("tag_id") @db.Uuid
+
+  content Content    @relation(fields: [contentId], references: [id], onDelete: Restrict)
+  tag     ContentTag @relation(fields: [tagId], references: [id], onDelete: Restrict)
+
+  @@id([contentId, tagId])
+  @@index([tagId, contentId])
+  @@map("content_tag_assignments")
+}
+
+model ContentMedia {
+  id               String    @id @default(uuid(7)) @db.Uuid
+  contentId        String    @map("content_id") @db.Uuid
+  isCover          Boolean   @default(false) @map("is_cover")
+  storageKey       String    @unique @map("storage_key") @db.Text
+  publicId         String?   @unique @map("public_id") @db.Text
+  url              String    @db.Text
+  altText          String    @map("alt_text") @db.VarChar(150)
+  caption          String?   @db.VarChar(200)
+  mimeType         String    @map("mime_type") @db.VarChar(100)
+  sizeBytes        Int       @map("size_bytes")
+  width            Int
+  height           Int
+  aspectRatio      Decimal   @map("aspect_ratio") @db.Decimal(5, 4)
+  sortOrder        Int       @default(0) @map("sort_order") @db.SmallInt
+  consentConfirmed Boolean   @default(false) @map("consent_confirmed")
+  deletedAt        DateTime? @map("deleted_at") @db.Timestamptz(6)
+  createdBy        String    @map("created_by") @db.Uuid
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  content       Content @relation(fields: [contentId], references: [id], onDelete: Restrict)
+  createdByUser User    @relation("ContentMediaCreatedBy", fields: [createdBy], references: [id], onDelete: Restrict)
+
+  @@index([contentId, deletedAt, sortOrder])
+  @@map("content_media")
+}
+
+model ContentRevision {
+  id             String                @id @default(uuid(7)) @db.Uuid
+  contentId      String                @map("content_id") @db.Uuid
+  revisionNumber Int                   @map("revision_number")
+  action         ContentRevisionAction
+  snapshot       Json                  @db.JsonB
+  changedBy      String                @map("changed_by") @db.Uuid
+  createdAt      DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  content       Content @relation(fields: [contentId], references: [id], onDelete: Restrict)
+  changedByUser User    @relation("ContentRevisionChangedBy", fields: [changedBy], references: [id], onDelete: Restrict)
+
+  @@unique([contentId, revisionNumber])
+  @@index([contentId, revisionNumber(sort: Desc)])
+  @@map("content_revisions")
 }
 
 model ChartOfAccount {

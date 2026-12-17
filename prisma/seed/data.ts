@@ -847,3 +847,18 @@ export const financeCategorySeedData = [
   { code: "PEMBANGUNAN", name: "Pembangunan", type: "EXPENSE", coaCode: "5300", sortOrder: 30 },
   { code: "BEBAN_LAIN", name: "Beban Lain", type: "EXPENSE", coaCode: "5400", sortOrder: 40 },
 ] as const;
+
+export const contentCategorySeedData = [
+  { name: "Berita", slug: "berita", sortOrder: 0 },
+  { name: "Pengumuman", slug: "pengumuman", sortOrder: 10 },
+  { name: "Renungan", slug: "renungan", sortOrder: 20 },
+  { name: "Halaman", slug: "halaman", sortOrder: 30 },
+] as const;
+
+export const contentTagSeedData = [
+  { name: "ibadah", slug: "ibadah" },
+  { name: "pelayanan", slug: "pelayanan" },
+  { name: "komisi", slug: "komisi" },
+  { name: "acara", slug: "acara" },
+  { name: "renungan", slug: "renungan" },
+] as const;
