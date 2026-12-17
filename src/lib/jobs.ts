@@ -8,6 +8,10 @@ import {
 } from "@/modules/content/service";
 import { autoCompletePastEvents } from "@/modules/events/jobs";
 import { purgeDeletedGalleryImages } from "@/modules/gallery/service";
+import {
+  notifyRepeatedErrors,
+  purgeExpiredErrorLogs,
+} from "@/modules/monitoring/service";
 import { processNotificationEmailQueue } from "@/modules/notifications/dispatch";
 
 export const SCHEDULED_JOBS = [
@@ -17,6 +21,8 @@ export const SCHEDULED_JOBS = [
   "content-publish-scheduled",
   "content-media-retention",
   "gallery-media-retention",
+  "monitoring-repeated-errors",
+  "monitoring-retention",
   "daily",
 ] as const;
 
@@ -151,16 +157,41 @@ async function runUnlocked(job: ScheduledJob) {
     };
   }
 
+  if (job === "monitoring-repeated-errors") {
+    return {
+      job,
+      result: await notifyRepeatedErrors(),
+    };
+  }
+
+  if (job === "monitoring-retention") {
+    return {
+      job,
+      result: await purgeExpiredErrorLogs(),
+    };
+  }
+
   const email = await processNotificationEmailQueue();
   const contact = await processContactReplyQueue();
   const events = await autoCompletePastEvents();
   const content = await publishScheduledContent();
   const retention = await purgeDeletedContentMedia();
   const galleryRetention = await purgeDeletedGalleryImages();
+  const monitoringRetention = await purgeExpiredErrorLogs();
+  const monitoringRepeatedErrors = await notifyRepeatedErrors();
 
   return {
     job,
-    result: { email, contact, events, content, retention, galleryRetention },
+    result: {
+      email,
+      contact,
+      events,
+      content,
+      retention,
+      galleryRetention,
+      monitoringRetention,
+      monitoringRepeatedErrors,
+    },
   };
 }
 

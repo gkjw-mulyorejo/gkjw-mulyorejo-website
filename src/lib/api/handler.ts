@@ -1,4 +1,7 @@
+import { after } from "next/server";
+import { isApiError } from "./errors";
 import { getRequestId, handleApiError } from "./responses";
+import { reportUnhandledError } from "@/modules/monitoring/report";
 
 type ApiHandler = (request: Request, requestId: string) => Promise<Response>;
 
@@ -7,6 +10,29 @@ type ApiContextHandler<TContext> = (
   context: TContext,
   requestId: string,
 ) => Promise<Response>;
+
+function scheduleErrorReport(
+  error: unknown,
+  request: Request,
+  requestId: string,
+): void {
+  if (isApiError(error)) {
+    return;
+  }
+
+  const report = () =>
+    reportUnhandledError(error, {
+      path: new URL(request.url).pathname,
+      method: request.method,
+      requestId,
+    });
+
+  try {
+    after(report);
+  } catch {
+    void report();
+  }
+}
 
 export function withApi(
   handler: ApiHandler,
@@ -17,7 +43,11 @@ export function withApi(
     try {
       return await handler(request, requestId);
     } catch (error) {
-      return handleApiError(error, requestId);
+      const response = handleApiError(error, requestId);
+
+      scheduleErrorReport(error, request, requestId);
+
+      return response;
     }
   };
 }
@@ -31,7 +61,11 @@ export function withApiContext<TContext>(
     try {
       return await handler(request, context, requestId);
     } catch (error) {
-      return handleApiError(error, requestId);
+      const response = handleApiError(error, requestId);
+
+      scheduleErrorReport(error, request, requestId);
+
+      return response;
     }
   };
 }
