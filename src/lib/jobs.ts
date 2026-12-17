@@ -7,6 +7,7 @@ import {
   purgeDeletedContentMedia,
 } from "@/modules/content/service";
 import { autoCompletePastEvents } from "@/modules/events/jobs";
+import { purgeDeletedGalleryImages } from "@/modules/gallery/service";
 import { processNotificationEmailQueue } from "@/modules/notifications/dispatch";
 
 export const SCHEDULED_JOBS = [
@@ -15,6 +16,7 @@ export const SCHEDULED_JOBS = [
   "events-auto-complete",
   "content-publish-scheduled",
   "content-media-retention",
+  "gallery-media-retention",
   "daily",
 ] as const;
 
@@ -142,15 +144,23 @@ async function runUnlocked(job: ScheduledJob) {
     };
   }
 
+  if (job === "gallery-media-retention") {
+    return {
+      job,
+      result: await purgeDeletedGalleryImages(),
+    };
+  }
+
   const email = await processNotificationEmailQueue();
   const contact = await processContactReplyQueue();
   const events = await autoCompletePastEvents();
   const content = await publishScheduledContent();
   const retention = await purgeDeletedContentMedia();
+  const galleryRetention = await purgeDeletedGalleryImages();
 
   return {
     job,
-    result: { email, contact, events, content, retention },
+    result: { email, contact, events, content, retention, galleryRetention },
   };
 }
 
