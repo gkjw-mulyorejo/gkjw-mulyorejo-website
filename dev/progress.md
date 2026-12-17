@@ -1,8 +1,18 @@
 # Progress — Backend Foundation
 
-Branch aktif: `feature/backend-website-config` (dari `development` setelah merge PR #17).
+Branch aktif: `feature/backend-gallery` (dari `development` setelah merge PR #18).
 Sumber kebenaran: `dev/spec/`; arsip: `dev/doc/`.
 Format: entri terbaru di atas.
+
+## 2026-12-17 — Gallery selesai (backend core)
+
+- Model `GalleryImage` dan migration `20261217130000_add_gallery` ditambahkan ke Neon (23 migration total): kolom metadata persegi, soft delete, relasi `uploaded_by` ke `User`, unique `slug`/`storage_key`/`public_id`, check panjang/MIME/ukuran/dimensi/rasio 0.99–1.01/urutan/`published_at`/`deleted_at`, index publik + filter tanggal + urutan + trigram pencarian, serta trigger tanggal dokumentasi (tolak masa depan), pengisian `published_at`, dan soft delete yang memaksa `is_published = false`.
+- Modul `src/modules/gallery` mencakup skema upload/update/query, serializer ringkas CMS, objek foto lengkap dengan varian Cloudinary (`thumb` 400, `card` 800, `detail`/`og` 1200), util slug/rasio/tanggal WIB, dan service upload/update/delete/list/detail publik.
+- Upload satu file multipart: validasi MIME + magic bytes `jpg/png/webp`, maks 5 MB, dimensi 300–6000, rasio 1:1 toleransi 1%, `containsChild` opsional untuk menegakkan `consentConfirmed`, slug otomatis dari judul, penolakan tanggal masa depan, kompensasi hapus aset bila metadata/DB gagal, dan pemetaan kegagalan Cloudinary ke 503. File memakai folder `public/gallery/yyyy/mm` dan EXIF dihapus lewat `force_strip` adapter bersama.
+- Mutasi memakai permission `gallery.*`, CSRF/origin guard, rate limit (upload 20/jam, mutasi 120/jam, baca 240/menit, publik 240/menit per IP), optimistic concurrency `expectedUpdatedAt` dengan `GAL_STALE_DATA`, soft delete idempoten, audit actions `GALLERY_IMAGE_*`, dan invalidasi cache tag `gallery`. Job `gallery-media-retention` ditambahkan untuk menghapus file Cloudinary 30 hari setelah soft delete; masuk juga ke job `daily`.
+- API CMS `/api/v1/gallery` dan `/api/v1/gallery/:id`, publik `/api/v1/public/gallery` dan `/api/v1/public/gallery/:slug`. Publik hanya `isPublished = true AND deletedAt IS NULL`, pencarian case-insensitive judul/deskripsi, filter tanggal inklusif, urutan `sortOrder ASC, documentationDate DESC, createdAt DESC`, pagination default 12 (maks 24), cache `public, s-maxage=60, stale-while-revalidate=300`, serta SEO detail dengan fallback deskripsi ke judul.
+- Verifikasi: `npm test` 34 file/242 test, `npm run lint`, `npm run typecheck`, `npm run build` lolos. Smoke service ke Neon mencakup trigger `published_at`, penolakan tanggal masa depan dan rasio tidak valid, list/detail CMS, unpublish tanpa menghapus `publishedAt`, stale data, soft delete idempoten, dan pembersihan data/user smoke. Upload Cloudinary nyata, seed 12 foto development (aset lokal belum tersedia), dan HTTP CMS dengan akun login nyata belum diuji.
+- Perubahan belum di-commit; branch `feature/backend-gallery` siap direview.
 
 ## 2026-12-17 — Website Config selesai (backend core)
 

@@ -426,6 +426,7 @@ model User {
   seasonalThemesUpdated          SeasonalTheme[]                @relation("SeasonalThemeUpdatedBy")
   seasonalThemesActivated        SeasonalTheme[]                @relation("SeasonalThemeActivatedBy")
   websiteSettingsUpdated         WebsiteSettings[]              @relation("WebsiteSettingsUpdatedBy")
+  galleryImagesUploaded          GalleryImage[]                 @relation("GalleryImageUploadedBy")
 
   @@index([status])
   @@index([fullName])
@@ -1785,6 +1786,40 @@ model SeasonalTheme {
 
   @@index([isEnabled, startsAt, endsAt])
   @@map("seasonal_themes")
+}
+
+model GalleryImage {
+  id                String    @id @default(uuid(7)) @db.Uuid
+  title             String    @db.VarChar(150)
+  slug              String    @unique @db.VarChar(120)
+  description       String?   @db.VarChar(300)
+  documentationDate DateTime  @map("documentation_date") @db.Date
+  storageKey        String    @unique @map("storage_key") @db.Text
+  publicId          String?   @unique @map("public_id") @db.Text
+  url               String    @db.Text
+  originalFilename  String?   @map("original_filename") @db.VarChar(255)
+  altText           String    @map("alt_text") @db.VarChar(150)
+  mimeType          String    @map("mime_type") @db.VarChar(100)
+  sizeBytes         Int       @map("size_bytes")
+  width             Int
+  height            Int
+  aspectRatio       Decimal   @map("aspect_ratio") @db.Decimal(5, 4)
+  sortOrder         Int       @default(0) @map("sort_order") @db.SmallInt
+  isPublished       Boolean   @default(true) @map("is_published")
+  publishedAt       DateTime? @map("published_at") @db.Timestamptz(6)
+  consentConfirmed  Boolean   @default(false) @map("consent_confirmed")
+  uploadedBy        String    @map("uploaded_by") @db.Uuid
+  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt         DateTime? @map("deleted_at") @db.Timestamptz(6)
+
+  uploadedByUser User @relation("GalleryImageUploadedBy", fields: [uploadedBy], references: [id], onDelete: Restrict)
+
+  @@index([isPublished, documentationDate(sort: Desc), createdAt(sort: Desc)])
+  @@index([documentationDate(sort: Desc)])
+  @@index([sortOrder, documentationDate(sort: Desc)])
+  @@index([deletedAt])
+  @@map("gallery_images")
 }
 
 model WebsiteSettings {
