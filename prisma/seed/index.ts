@@ -22,6 +22,7 @@ import {
   notificationTemplateSeedData,
   seedNotifications,
 } from "./notifications";
+import { seedWebsiteConfig } from "./website-config";
 
 const prisma = new PrismaClient({
   adapter: new PrismaPg({ connectionString: env.DATABASE_URL }),
@@ -49,6 +50,8 @@ async function main(): Promise<void> {
   const permissionByCode = new Map<string, { id: string }>();
   let faqCategoryCount = 0;
   let contentCategoryCount = 0;
+  let websiteSettingsSeeded = false;
+  let websiteNavigationSeeded = 0;
 
   await prisma.$transaction(
     async (tx) => {
@@ -251,6 +254,10 @@ async function main(): Promise<void> {
         }
       }
 
+      const websiteSeed = await seedWebsiteConfig(tx, faqActor?.id ?? null);
+      websiteSettingsSeeded = websiteSeed.settingsSeeded;
+      websiteNavigationSeeded = websiteSeed.navigationSeeded;
+
       for (const category of ministryCategorySeedData) {
         await tx.ministryCategory.upsert({
           where: { code: category.code },
@@ -377,7 +384,7 @@ async function main(): Promise<void> {
   );
 
   console.log(
-    `Seed selesai: ${roleSeedData.length} role, ${permissionSeedData.length} permission, ${memberCategorySeedData.length} kategori anggota, ${administrationTypeSeedData.length} jenis administrasi, ${documentNumberRuleSeedData.length} aturan nomor dokumen, ${faqCategoryCount} kategori FAQ, ${contentCategoryCount} kategori konten, ${contentTagSeedData.length} tag konten, ${ministryCategorySeedData.length} kategori komisi, ${worshipCategorySeedData.length} kategori ibadah, ${organizationPositionSeedData.length} posisi organisasi, ${financeCoaSeedData.length} COA, ${financeCategorySeedData.length} kategori transaksi, ${notificationTemplateSeedData.length} template notifikasi, ${notificationRuleSeedData.length} rule notifikasi, periode 3 tahun.`,
+    `Seed selesai: ${roleSeedData.length} role, ${permissionSeedData.length} permission, ${memberCategorySeedData.length} kategori anggota, ${administrationTypeSeedData.length} jenis administrasi, ${documentNumberRuleSeedData.length} aturan nomor dokumen, ${faqCategoryCount} kategori FAQ, ${contentCategoryCount} kategori konten, ${contentTagSeedData.length} tag konten, ${ministryCategorySeedData.length} kategori komisi, ${worshipCategorySeedData.length} kategori ibadah, ${organizationPositionSeedData.length} posisi organisasi, ${financeCoaSeedData.length} COA, ${financeCategorySeedData.length} kategori transaksi, ${notificationTemplateSeedData.length} template notifikasi, ${notificationRuleSeedData.length} rule notifikasi, website settings ${websiteSettingsSeeded ? "dibuat" : "sudah ada"}, ${websiteNavigationSeeded} item navigasi website, periode 3 tahun.`,
   );
 }
 
