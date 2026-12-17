@@ -1,8 +1,22 @@
 # Progress — Backend Foundation
 
-Branch aktif: `feature/backend-faq` (dari `development` yang sudah menerima merge contact).
+Branch aktif: `feature/backend-content` (dari `development` yang sudah menerima merge FAQ).
 Sumber kebenaran: `dev/spec/`; arsip: `dev/doc/`.
 Format: entri terbaru di atas.
+
+## 2026-12-16 — Content selesai (backend core)
+
+- Schema konten ditambahkan: enum `content_type`, `content_status`, `content_revision_action`; model `ContentCategory`, `ContentTag`, `Content`, `ContentTagAssignment`, `ContentMedia`, `ContentRevision`; relasi ke `User`, `Event`, dan kategori. Migration `20261215130000_add_content` diterapkan ke Neon (21 migration total).
+- Constraint/trigger database: slug dan panjang field, status `SCHEDULED`/`PUBLISHED`/`ARCHIVED`, alasan arsip 10–300 karakter, kategori aktif case-insensitive, partial unique cover aktif, rasio cover 16:9 ±1%, maksimal 10 tag per konten, slug immutable setelah terbit, arsip terminal, revisi append-only, dan larangan hapus konten. Index publik, pencarian trigram judul/ringkasan, dan index tag ditambahkan.
+- Modul `src/modules/content` mencakup kategori, tag, create/update, preview, publish, schedule/cancel, archive, riwayat + restore revisi, media, daftar CMS, dan API publik. Semua mutasi memakai permission, CSRF/origin guard di route, rate limit, optimistic concurrency `expectedUpdatedAt`, audit, dan snapshot revisi sesuai `data.md`.
+- Publikasi: `NEWS` wajib cover, body minimal 50 karakter, kategori harus aktif, jadwal minimal 5 menit, `publishedAt` maksimal 30 hari ke belakang, dan job `content-publish-scheduled` menerbitkan konten jatuh tempo secara idempoten. Job retensi `content-media-retention` menghapus file Cloudinary media yang sudah soft-delete 30 hari tanpa menghapus baris audit.
+- Media memakai adapter bersama `src/lib/cloudinary.ts`: validasi MIME + magic bytes `jpg/png/webp`, maksimal 5 MB, dimensi 300–6000, rasio non-cover 0.75–3.0, cover 16:9, `force_strip` metadata, dan pembersihan aset bila validasi/DB gagal. Multipart menerima `containsChild` opsional untuk menegakkan `consentConfirmed`; field ini tidak ada di tabel API tetapi diperlukan karena backend tidak dapat mendeteksi foto anak.
+- API CMS `/api/v1/content*` dan publik `/api/v1/public/content*` dibuat. Cache publik memakai tag `content`, `content:{slug}`, `content:list:{type}` dan header `public, s-maxage=60, stale-while-revalidate=300`; rate limit publik 120/menit, mutasi 60/menit, upload 20/jam, preview 60/menit.
+- Markdown dirender dengan `marked` lalu disanitasi `sanitize-html` (heading, paragraf, list, link http/https/mailto; gambar/script/embed dibuang). `src/app/sitemap.ts` memuat `NEWS`, `DEVOTIONAL`, dan `PAGE` terbit; `ANNOUNCEMENT` tidak masuk sitemap.
+- Seed kategori `berita`, `pengumuman`, `renungan`, `halaman` dan tag `ibadah`, `pelayanan`, `komisi`, `acara`, `renungan` ditambahkan idempoten.
+- Verifikasi: `npm test` 28 file/217 test, `npm run lint`, `npm run typecheck`, `npm run build` lolos; `prisma migrate status` up to date (21 migration); seed berhasil. Smoke service ke Neon mencakup create/update/publish, penolakan berita tanpa cover, schedule/cancel, archive, unggah media 1x1 (ditolak dimensi), unggah cover 1600×900 + publish + hapus media, pemilihan cover 16:9 dan penolakan cover 1:1, penolakan OG image 1:1, job auto-publish, revisi, dan daftar CMS. Smoke HTTP publik `GET /public/content` dan detail mengembalikan 200 dengan header cache yang benar. Seluruh data/audit/user/aset smoke dibersihkan dan trigger dipulihkan.
+- Belum: UI CMS/publik, pengujian HTTP CMS dengan akun login nyata, registrasi cron produksi untuk job konten, dan verifikasi retensi Cloudinary di production.
+- Perubahan belum di-commit; branch `feature/backend-content` siap direview.
 
 ## 2026-12-15 — FAQ selesai (backend core)
 
@@ -17,7 +31,7 @@ Format: entri terbaru di atas.
 - Seed kategori FAQ (`umum`, `ibadah`, `keanggotaan`, `pelayanan`) ditambahkan, tetapi hanya dijalankan bila sudah ada pengguna aktif dengan akses konten karena `created_by` wajib.
 - Verifikasi: `npm test` 25 file/205 test, `npm run lint`, `npm run typecheck`, `npm run build` lolos; `prisma migrate status` up to date. Smoke service ke Neon mencakup kategori, create, publish, update unggulan, daftar revisi, restore, arsip, daftar/detail; data smoke dibersihkan.
 - Belum: UI CMS/publik FAQ, pengujian HTTP end-to-end dengan akun nyata, dan validasi JSON-LD `FAQPage` (bagian UI).
-- Perubahan belum di-commit; branch `feature/backend-faq` siap direview.
+- Sudah di-merge ke `development` melalui PR #16.
 
 ## 2026-12-15 — Contact selesai (backend core)
 

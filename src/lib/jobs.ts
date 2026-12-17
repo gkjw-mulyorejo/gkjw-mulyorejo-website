@@ -2,6 +2,10 @@ import { randomUUID } from "node:crypto";
 import { ApiError } from "@/lib/api/errors";
 import { env } from "@/lib/env";
 import { processContactReplyQueue } from "@/modules/contact/service";
+import {
+  publishScheduledContent,
+  purgeDeletedContentMedia,
+} from "@/modules/content/service";
 import { autoCompletePastEvents } from "@/modules/events/jobs";
 import { processNotificationEmailQueue } from "@/modules/notifications/dispatch";
 
@@ -9,6 +13,8 @@ export const SCHEDULED_JOBS = [
   "notifications-email",
   "contact-replies",
   "events-auto-complete",
+  "content-publish-scheduled",
+  "content-media-retention",
   "daily",
 ] as const;
 
@@ -122,13 +128,29 @@ async function runUnlocked(job: ScheduledJob) {
     };
   }
 
+  if (job === "content-publish-scheduled") {
+    return {
+      job,
+      result: await publishScheduledContent(),
+    };
+  }
+
+  if (job === "content-media-retention") {
+    return {
+      job,
+      result: await purgeDeletedContentMedia(),
+    };
+  }
+
   const email = await processNotificationEmailQueue();
   const contact = await processContactReplyQueue();
   const events = await autoCompletePastEvents();
+  const content = await publishScheduledContent();
+  const retention = await purgeDeletedContentMedia();
 
   return {
     job,
-    result: { email, contact, events },
+    result: { email, contact, events, content, retention },
   };
 }
 
