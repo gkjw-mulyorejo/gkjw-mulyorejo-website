@@ -1,8 +1,19 @@
 # Progress — Backend Foundation
 
-Branch aktif: `feature/frontend-foundation` (dari `development` setelah merge PR #21).
+Branch aktif: `feature/backend-dev-seed` (dari `development` setelah merge PR #22).
 Sumber kebenaran: `dev/spec/`; arsip: `dev/doc/`.
 Format: entri terbaru di atas.
+
+## 2026-12-18 — Seed Super Admin development selesai
+
+- `prisma/seed/dev-super-admin.ts` ditambahkan dan dipanggil dari seed utama sebelum pencarian `faqActor`, sehingga akun awal tersedia untuk seed kategori FAQ dan navigasi website pada run yang sama.
+- Seeder membaca `SEED_SUPER_ADMIN_USERNAME`, `SEED_SUPER_ADMIN_EMAIL`, dan `SEED_SUPER_ADMIN_PASSWORD`; hanya aktif di luar production, menolak variabel parsial/tidak valid, menormalkan username/email ke lowercase, dan tidak mencetak password ke log.
+- Akun dibuat sebagai `ACTIVE` dengan role `super_admin` dan password Argon2. Seed ulang bersifat idempotent: password akun yang sudah ada tidak diubah, status diaktifkan bila perlu, dan role dipastikan terpasang. Seed di production melewati seeder ini meski variabel terisi.
+- `.env.example` mendapat bagian opsional seed development dengan placeholder aman. `.env` tidak disentuh.
+- Unit test resolver konfigurasi ditambahkan di `prisma/seed/dev-super-admin.test.ts`; `vitest.config.ts` mencakup test seed. Verifikasi `npm run db:seed` dua kali: run pertama membuat `super_admin` serta 4 kategori FAQ dan 19 item navigasi; run kedua melaporkan `super_admin sudah ada` dan tidak mengubah data.
+- Smoke end-to-end berhasil: login `super_admin` lewat `/login`, tampil `/cms/dashboard`, lalu logout kembali ke `/login`. Form login kini memakai `method="post"` dan tombol submit baru aktif setelah hydrated agar submit sebelum hidrasi tidak membocorkan kredensial ke query URL. `playwright.config.ts` memakai `http://localhost:3000` agar hydrated di dev.
+- Verifikasi akhir: `npm test` 41 file/285 test, `npm run lint`, `npm run typecheck`, `npm run build`, `npm run test:e2e` 5 test lolos.
+- Perubahan belum di-commit; branch `feature/backend-dev-seed` siap direview.
 
 ## 2026-12-18 — Frontend foundation selesai (core)
 

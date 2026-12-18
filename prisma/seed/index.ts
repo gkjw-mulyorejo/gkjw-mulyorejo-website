@@ -22,6 +22,7 @@ import {
   notificationTemplateSeedData,
   seedNotifications,
 } from "./notifications";
+import { seedDevSuperAdmin } from "./dev-super-admin";
 import { seedWebsiteConfig } from "./website-config";
 
 const prisma = new PrismaClient({
@@ -52,6 +53,7 @@ async function main(): Promise<void> {
   let contentCategoryCount = 0;
   let websiteSettingsSeeded = false;
   let websiteNavigationSeeded = 0;
+  let devSuperAdminSummary = "";
 
   await prisma.$transaction(
     async (tx) => {
@@ -210,6 +212,21 @@ async function main(): Promise<void> {
           create: tag,
           update: { name: tag.name },
         });
+      }
+
+      const devSuperAdmin = await seedDevSuperAdmin(tx, {
+        source: process.env,
+        nodeEnv: env.NODE_ENV,
+      });
+
+      if (devSuperAdmin.status === "seeded") {
+        const label =
+          devSuperAdmin.outcome === "created"
+            ? "dibuat"
+            : devSuperAdmin.outcome === "updated"
+              ? "diperbarui"
+              : "sudah ada";
+        devSuperAdminSummary = `, Super Admin development ${label} (${devSuperAdmin.username})`;
       }
 
       const faqActor = await tx.user.findFirst({
@@ -383,8 +400,14 @@ async function main(): Promise<void> {
     { maxWait: 10_000, timeout: 30_000 },
   );
 
+  if (devSuperAdminSummary === "" && env.NODE_ENV !== "production") {
+    console.warn(
+      "Seed Super Admin development dilewati: isi SEED_SUPER_ADMIN_USERNAME, SEED_SUPER_ADMIN_EMAIL, dan SEED_SUPER_ADMIN_PASSWORD untuk membuat akun awal.",
+    );
+  }
+
   console.log(
-    `Seed selesai: ${roleSeedData.length} role, ${permissionSeedData.length} permission, ${memberCategorySeedData.length} kategori anggota, ${administrationTypeSeedData.length} jenis administrasi, ${documentNumberRuleSeedData.length} aturan nomor dokumen, ${faqCategoryCount} kategori FAQ, ${contentCategoryCount} kategori konten, ${contentTagSeedData.length} tag konten, ${ministryCategorySeedData.length} kategori komisi, ${worshipCategorySeedData.length} kategori ibadah, ${organizationPositionSeedData.length} posisi organisasi, ${financeCoaSeedData.length} COA, ${financeCategorySeedData.length} kategori transaksi, ${notificationTemplateSeedData.length} template notifikasi, ${notificationRuleSeedData.length} rule notifikasi, website settings ${websiteSettingsSeeded ? "dibuat" : "sudah ada"}, ${websiteNavigationSeeded} item navigasi website, periode 3 tahun.`,
+    `Seed selesai: ${roleSeedData.length} role, ${permissionSeedData.length} permission, ${memberCategorySeedData.length} kategori anggota, ${administrationTypeSeedData.length} jenis administrasi, ${documentNumberRuleSeedData.length} aturan nomor dokumen, ${faqCategoryCount} kategori FAQ, ${contentCategoryCount} kategori konten, ${contentTagSeedData.length} tag konten, ${ministryCategorySeedData.length} kategori komisi, ${worshipCategorySeedData.length} kategori ibadah, ${organizationPositionSeedData.length} posisi organisasi, ${financeCoaSeedData.length} COA, ${financeCategorySeedData.length} kategori transaksi, ${notificationTemplateSeedData.length} template notifikasi, ${notificationRuleSeedData.length} rule notifikasi, website settings ${websiteSettingsSeeded ? "dibuat" : "sudah ada"}, ${websiteNavigationSeeded} item navigasi website, periode 3 tahun${devSuperAdminSummary}.`,
   );
 }
 
