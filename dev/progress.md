@@ -1,8 +1,19 @@
 # Progress — Backend Foundation
 
-Branch aktif: `feature/backend-reporting` (dari `development` setelah merge PR #20).
+Branch aktif: `feature/frontend-foundation` (dari `development` setelah merge PR #21).
 Sumber kebenaran: `dev/spec/`; arsip: `dev/doc/`.
 Format: entri terbaru di atas.
+
+## 2026-12-18 — Frontend foundation selesai (core)
+
+- Route group `src/app/(public)`, `(auth)`, `(cms)` dibuat: `/`, `/login`, `/cms` (redirect ke dashboard), dan `/cms/dashboard` dilindungi session server melalui `requireCmsPageSession`. Root layout memakai `lang="id"`, metadata dasar, font DM Serif Display + Plus Jakarta Sans.
+- Design token di `src/app/globals.css` mengikuti `design-system.md`: token brand dan semantik, radius, shadow, container 1200 px, focus ring 2 px, dukungan `prefers-reduced-motion`. Public header/footer dan auth shell dua kolom desktop sudah responsif.
+- Komponen UI dasar shadcn-style dibuat: `Button` (primary, secondary, ghost, danger; `asChild`), `Input`, `Label`, `Alert`, `Card`, dan util `cn`. Dependency ditambahkan: `@radix-ui/react-slot`, `class-variance-authority`, `clsx`, `lucide-react`, `tailwind-merge`.
+- API client `src/lib/api/client.ts` menangani envelope `{ data, meta }`, error envelope ke `ApiClientError`, body JSON/FormData, header `x-csrf-token` dari cookie, respons 204, dan kegagalan jaringan. Helper server `requireCmsPageSession` dan `hasPermission` ditambahkan.
+- Halaman login berfungsi memanggil `POST /api/v1/auth/login` (validasi field, tampilkan/sembunyikan password, loading, error banner), tombol logout memanggil `POST /api/v1/auth/logout`, serta halaman 404 dan error boundary global bergaya konsisten.
+- Verifikasi: `npm test` 40 file/280 test, `npm run lint`, `npm run typecheck`, `npm run build`, dan `npm run test:e2e` 4 test lolos; tampilan publik/login desktop dan mobile diperiksa lewat screenshot.
+- Belum: lupa/reset password, aktivasi akun, ubah password, session/riwayat login, sidebar CMS berbasis permission, widget dashboard, halaman publik lanjutan, integrasi site-config/tema, dan uji login end-to-end dengan akun nyata (database Neon belum berisi user/data).
+- Perubahan belum di-commit; branch `feature/frontend-foundation` siap direview.
 
 ## 2026-12-18 — Reporting selesai (backend core)
 
