@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { Eye, EyeOff } from "lucide-react";
 import { ApiClientError, apiFetch } from "@/lib/api/client";
@@ -21,11 +21,18 @@ type LoginResponse = {
 
 export function LoginForm() {
   const router = useRouter();
+  const [hydrated, setHydrated] = useState(false);
   const passwordRef = useRef<HTMLInputElement>(null);
   const [pending, setPending] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => setHydrated(true), 0);
+
+    return () => window.clearTimeout(timer);
+  }, []);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -85,6 +92,7 @@ export function LoginForm() {
   return (
     <form
       onSubmit={handleSubmit}
+      method="post"
       noValidate
       className="space-y-6 rounded-card border border-border bg-surface p-6 shadow-card sm:p-8"
     >
@@ -164,7 +172,11 @@ export function LoginForm() {
         ) : null}
       </div>
 
-      <Button type="submit" className="w-full" disabled={pending}>
+      <Button
+        type="submit"
+        className="w-full"
+        disabled={pending || !hydrated}
+      >
         {pending ? "Memproses…" : "Masuk"}
       </Button>
 
