@@ -130,6 +130,64 @@ export async function uploadPublicImage(
   });
 }
 
+export async function uploadPrivateRaw(
+  buffer: Uint8Array,
+  publicId: string,
+): Promise<{ publicId: string; bytes: number }> {
+  return new Promise((resolve, reject) => {
+    const stream = cloudinary.uploader.upload_stream(
+      {
+        resource_type: "raw",
+        type: "private",
+        public_id: publicId,
+        unique_filename: false,
+        overwrite: false,
+      },
+      (error, result) => {
+        if (error || !result) {
+          reject(error ?? new Error("Cloudinary raw upload failed"));
+          return;
+        }
+
+        resolve({
+          publicId: result.public_id,
+          bytes: result.bytes,
+        });
+      },
+    );
+
+    stream.end(Buffer.from(buffer));
+  });
+}
+
+export async function deletePrivateRaw(publicId: string): Promise<boolean> {
+  try {
+    const result = await cloudinary.uploader.destroy(publicId, {
+      resource_type: "raw",
+      type: "private",
+      invalidate: true,
+    });
+
+    return result.result === "ok" || result.result === "not found";
+  } catch (error) {
+    console.error("Cloudinary private raw delete failed", { publicId, error });
+    return false;
+  }
+}
+
+export function privateRawDownloadUrl(
+  publicId: string,
+  format: string,
+  expiresAt: Date,
+): string {
+  return cloudinary.utils.private_download_url(publicId, format, {
+    resource_type: "raw",
+    type: "private",
+    expires_at: Math.floor(expiresAt.getTime() / 1000),
+    attachment: true,
+  });
+}
+
 export async function deletePublicImage(publicId: string): Promise<boolean> {
   try {
     const result = await cloudinary.uploader.destroy(publicId, {

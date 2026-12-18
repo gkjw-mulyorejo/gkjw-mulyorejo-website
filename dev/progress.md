@@ -1,8 +1,19 @@
 # Progress — Backend Foundation
 
-Branch aktif: `feature/backend-monitoring` (dari `development` setelah merge PR #19).
+Branch aktif: `feature/backend-reporting` (dari `development` setelah merge PR #20).
 Sumber kebenaran: `dev/spec/`; arsip: `dev/doc/`.
 Format: entri terbaru di atas.
+
+## 2026-12-18 — Reporting selesai (backend core)
+
+- Model `ScheduledReport` dan `ReportRun` beserta relasi `User` ditambahkan; migration `20261218120000_add_reporting` diterapkan ke Neon (25 migration total) dengan CHECK tipe/format/status/filter JSON ≤4 KB/retensi/relasi sumber run, CHECK completed/failed, index aktif-nextRun/riwayat/expires, dan FK sesuai `data.md`.
+- Modul `src/modules/reporting` dibuat: katalog 9 report type + filter ketat per tipe, validasi tanggal/periode/WIB, scope `ALL`/`COMMISSION`, query 9 laporan (member tanpa NIK; kontak hanya `includeContact=true`; finance hanya `POSTED`; transfer terpisah), formatter CSV UTF-8 BOM, XLSX dua sheet (data + filter), generator PDF A4 internal (header gereja, filter, waktu cetak, nomor halaman), serializer, service preview/export/runs/download/schedules, worker run, pemulihan run macet, dan retensi.
+- Aturan utama: preview maks 50 baris + `truncated`; export maks 50.000 baris dicek sebelum run dibuat; file privat Cloudinary raw maks 20 MB; timeout 30 detik; signed URL 15 menit; file 90 hari; metadata run 12 bulan; jadwal maks 20 aktif/akun; `nextRunAt` dihitung di `Asia/Jakarta`; filter tanggal absolut jadwal diganti periode berjalan saat run; run gagal tidak menonaktifkan jadwal; tanpa email.
+- API `/api/v1/reports` dibuat: `GET /types`, `POST /preview`, `POST /export`, `GET /runs`, `GET /runs/:id`, `POST /runs/:id/download`, `GET/POST /schedules`, `PATCH /schedules/:id`, `POST /schedules/:id/run`; mutasi memakai CSRF/origin guard, preview/export/download/run diproses via `after` atau job, rate limit sesuai spesifikasi (preview 30/menit, export 10/jam, download 60/jam, mutasi jadwal 30/menit).
+- Integrasi: error code `REPORT_*`, audit action `REPORT_EXPORT_REQUESTED`/`COMPLETED`/`FAILED`/`REPORT_SCHEDULE_CREATED`/`UPDATED`/`DISABLED`/`RUN`/`REPORT_DOWNLOADED`/`REPORT_EXPORTED`, allowlist metadata audit, helper Cloudinary private raw upload/signed download/delete, dan job `reporting-schedules`, `reporting-process`, `reporting-retention` (termasuk `daily`).
+- Verifikasi: `npm test` 39 file/275 test, `npm run lint`, `npm run typecheck`, `npm run build`, dan `prisma migrate status` (up to date, 25 migration) lolos. Smoke service query semua 9 report type ke Neon berhasil (database saat ini kosong), PDF 842 baris valid A4 21 halaman via `pdfinfo`, upload private raw Cloudinary + signed download HTTP 200 + hapus aset berhasil.
+- Belum terverifikasi: HTTP end-to-end dengan akun login nyata dan data seed (database belum berisi user/data), ekspor via worker dengan `after` di server produksi, registrasi cron produksi untuk tiga job reporting, serta pengujian UI/download nama file di browser.
+- Perubahan belum di-commit; branch `feature/backend-reporting` siap direview.
 
 ## 2026-12-17 — Monitoring selesai (backend core)
 
