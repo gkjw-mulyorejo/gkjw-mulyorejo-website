@@ -427,6 +427,8 @@ model User {
   seasonalThemesActivated        SeasonalTheme[]                @relation("SeasonalThemeActivatedBy")
   websiteSettingsUpdated         WebsiteSettings[]              @relation("WebsiteSettingsUpdatedBy")
   galleryImagesUploaded          GalleryImage[]                 @relation("GalleryImageUploadedBy")
+  reportSchedulesCreated         ScheduledReport[]               @relation("ScheduledReportCreatedBy")
+  reportRunsRequested            ReportRun[]                     @relation("ReportRunRequestedBy")
 
   @@index([status])
   @@index([fullName])
@@ -2405,4 +2407,61 @@ model NotificationPreference {
   @@id([userId, eventType])
   @@index([eventType])
   @@map("notification_preferences")
+}
+
+model ScheduledReport {
+  id          String    @id @default(uuid(7)) @db.Uuid
+  name        String    @db.VarChar(100)
+  reportType  String    @map("report_type") @db.VarChar(30)
+  format      String    @default("PDF") @db.VarChar(10)
+  filters     Json      @default("{}") @db.JsonB
+  frequency   String    @default("MONTHLY") @db.VarChar(10)
+  dayOfWeek   Int?      @map("day_of_week") @db.SmallInt
+  dayOfMonth  Int?      @map("day_of_month") @db.SmallInt
+  timeOfDay   DateTime  @default(dbgenerated("'06:00'::time")) @map("time_of_day") @db.Time(0)
+  timezone    String    @default("Asia/Jakarta") @db.VarChar(50)
+  isActive    Boolean   @default(true) @map("is_active")
+  nextRunAt   DateTime? @map("next_run_at") @db.Timestamptz(6)
+  lastRunAt   DateTime? @map("last_run_at") @db.Timestamptz(6)
+  createdBy   String    @map("created_by") @db.Uuid
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  createdByUser User        @relation("ScheduledReportCreatedBy", fields: [createdBy], references: [id], onDelete: Restrict)
+  runs          ReportRun[]
+
+  @@index([isActive, nextRunAt])
+  @@index([createdBy, createdAt(sort: Desc)])
+  @@index([reportType])
+  @@map("scheduled_reports")
+}
+
+model ReportRun {
+  id            String    @id @default(uuid(7)) @db.Uuid
+  scheduleId    String?   @map("schedule_id") @db.Uuid
+  reportType    String    @map("report_type") @db.VarChar(30)
+  format        String    @db.VarChar(10)
+  filters       Json      @default("{}") @db.JsonB
+  status        String    @default("QUEUED") @db.VarChar(10)
+  fileKey       String?   @map("file_key") @db.Text
+  storageBucket String    @default("private-reports") @map("storage_bucket") @db.VarChar(30)
+  fileSize      Int?      @map("file_size")
+  rowCount      Int?      @map("row_count")
+  errorCode     String?   @map("error_code") @db.VarChar(80)
+  errorMessage  String?   @map("error_message") @db.VarChar(500)
+  requestedBy   String?   @map("requested_by") @db.Uuid
+  startedAt     DateTime? @map("started_at") @db.Timestamptz(6)
+  completedAt   DateTime? @map("completed_at") @db.Timestamptz(6)
+  expiresAt     DateTime? @map("expires_at") @db.Timestamptz(6)
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  schedule      ScheduledReport? @relation(fields: [scheduleId], references: [id], onDelete: Restrict)
+  requestedByUser User?          @relation("ReportRunRequestedBy", fields: [requestedBy], references: [id], onDelete: SetNull)
+
+  @@index([createdAt(sort: Desc)])
+  @@index([status, createdAt])
+  @@index([scheduleId, createdAt(sort: Desc)])
+  @@index([requestedBy, createdAt(sort: Desc)])
+  @@index([expiresAt])
+  @@map("report_runs")
 }

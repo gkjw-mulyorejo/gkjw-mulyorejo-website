@@ -13,6 +13,11 @@ import {
   purgeExpiredErrorLogs,
 } from "@/modules/monitoring/service";
 import { processNotificationEmailQueue } from "@/modules/notifications/dispatch";
+import {
+  processPendingReportRuns,
+  purgeExpiredReportFiles,
+  runDueScheduledReports,
+} from "@/modules/reporting/service";
 
 export const SCHEDULED_JOBS = [
   "notifications-email",
@@ -23,6 +28,9 @@ export const SCHEDULED_JOBS = [
   "gallery-media-retention",
   "monitoring-repeated-errors",
   "monitoring-retention",
+  "reporting-schedules",
+  "reporting-process",
+  "reporting-retention",
   "daily",
 ] as const;
 
@@ -171,6 +179,27 @@ async function runUnlocked(job: ScheduledJob) {
     };
   }
 
+  if (job === "reporting-schedules") {
+    return {
+      job,
+      result: await runDueScheduledReports(),
+    };
+  }
+
+  if (job === "reporting-process") {
+    return {
+      job,
+      result: await processPendingReportRuns(),
+    };
+  }
+
+  if (job === "reporting-retention") {
+    return {
+      job,
+      result: await purgeExpiredReportFiles(),
+    };
+  }
+
   const email = await processNotificationEmailQueue();
   const contact = await processContactReplyQueue();
   const events = await autoCompletePastEvents();
@@ -179,6 +208,9 @@ async function runUnlocked(job: ScheduledJob) {
   const galleryRetention = await purgeDeletedGalleryImages();
   const monitoringRetention = await purgeExpiredErrorLogs();
   const monitoringRepeatedErrors = await notifyRepeatedErrors();
+  const reportingSchedules = await runDueScheduledReports();
+  const reportingProcess = await processPendingReportRuns();
+  const reportingRetention = await purgeExpiredReportFiles();
 
   return {
     job,
@@ -191,6 +223,9 @@ async function runUnlocked(job: ScheduledJob) {
       galleryRetention,
       monitoringRetention,
       monitoringRepeatedErrors,
+      reportingSchedules,
+      reportingProcess,
+      reportingRetention,
     },
   };
 }
