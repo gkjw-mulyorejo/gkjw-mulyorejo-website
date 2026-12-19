@@ -3,6 +3,7 @@ import {
   formatBytes,
   formatDate,
   formatDateRange,
+  formatDateTime,
   stripHtml,
   truncateText,
 } from "./format";
@@ -11,6 +12,10 @@ describe("format helpers", () => {
   it("formats date-only values in WIB without shifting the day", () => {
     expect(formatDate("2026-12-19")).toBe("19 Desember 2026");
     expect(formatDate("2026-12-19", "short")).toBe("19 Des 2026");
+  });
+
+  it("formats date-time values in WIB", () => {
+    expect(formatDateTime("2026-12-19T07:05:00.000Z")).toBe("19 Des 2026, 14.05");
   });
 
   it("formats date ranges", () => {

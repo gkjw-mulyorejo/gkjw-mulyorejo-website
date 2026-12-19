@@ -20,6 +20,18 @@ export function formatDate(
   }).format(toDate(value));
 }
 
+export function formatDateTime(value: string | Date): string {
+  return new Intl.DateTimeFormat("id-ID", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+    timeZone: "Asia/Jakarta",
+  }).format(toDate(value));
+}
+
 export function formatDateRange(start: string | null, end: string | null): string {
   if (!start) return "Tanggal menyusul";
   if (!end || end === start) return formatDate(start);

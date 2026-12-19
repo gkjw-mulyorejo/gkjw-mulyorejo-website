@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import {
   Card,
   CardContent,
@@ -6,39 +7,53 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { PageHeader } from "@/components/cms/page-header";
 
 export const metadata: Metadata = {
   title: "Dashboard",
 };
 
+const quickLinks = [
+  {
+    href: "/cms/profile/security",
+    title: "Profil & Keamanan",
+    description: "Ubah password akun dan kelola akses perangkat.",
+  },
+  {
+    href: "/cms/profile/sessions",
+    title: "Sesi Aktif",
+    description: "Lihat perangkat yang sedang masuk dan cabut sesi lain.",
+  },
+  {
+    href: "/cms/profile/login-history",
+    title: "Riwayat Login",
+    description: "Periksa riwayat masuk berhasil, gagal, dan diblokir.",
+  },
+];
+
 export default function DashboardPage() {
   return (
-    <div className="space-y-8">
-      <div>
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-accent">
-          CMS Jemaat
-        </p>
-        <h1 className="mt-2 text-3xl font-bold leading-tight text-text">
-          Dashboard
-        </h1>
-        <p className="mt-3 max-w-2xl text-sm leading-6 text-text-muted">
-          Area kerja CMS sudah aktif. Modul pengelolaan jemaat akan ditambahkan
-          bertahap dan mengikuti hak akses setiap pengguna.
-        </p>
+    <div>
+      <PageHeader
+        title="Dashboard"
+        description="Area kerja CMS untuk mengelola data, pelayanan, konten, dan laporan jemaat."
+        breadcrumbs={[]}
+      />
+      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        {quickLinks.map((link) => (
+          <Link key={link.href} href={link.href} className="rounded-card">
+            <Card className="h-full transition-colors hover:border-accent">
+              <CardHeader>
+                <CardTitle>{link.title}</CardTitle>
+                <CardDescription>{link.description}</CardDescription>
+              </CardHeader>
+              <CardContent className="pt-0 text-sm font-medium text-accent">
+                Buka
+              </CardContent>
+            </Card>
+          </Link>
+        ))}
       </div>
-      <Card className="max-w-2xl">
-        <CardHeader>
-          <CardTitle>Mulai dari sini</CardTitle>
-          <CardDescription>
-            Gunakan menu modul yang tersedia untuk mengelola data, pelayanan,
-            konten, dan laporan jemaat.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="pt-0 text-sm leading-6 text-text-muted">
-          Ringkasan aktivitas dan pintasan modul akan tampil di halaman ini
-          setelah modul terkait diaktifkan.
-        </CardContent>
-      </Card>
     </div>
   );
 }

@@ -25,11 +25,13 @@ test("halaman CMS mengarahkan pengunjung tanpa sesi ke login", async ({
   page,
 }) => {
   await page.goto("/cms/dashboard");
-
   await expect(page).toHaveURL(/\/login$/, { timeout: 20_000 });
   await expect(
     page.getByRole("heading", { name: "Masuk ke CMS" }),
   ).toBeVisible();
+
+  await page.goto("/cms/profile/security");
+  await expect(page).toHaveURL(/\/login$/, { timeout: 20_000 });
 });
 
 const seedUsername = process.env.SEED_SUPER_ADMIN_USERNAME;
