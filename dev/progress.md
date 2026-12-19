@@ -1,8 +1,18 @@
 # Progress — Backend Foundation
 
-Branch aktif: `feature/backend-dev-seed` (dari `development` setelah merge PR #22).
+Branch aktif: `feature/backend-dev-fixtures` (dari `development` setelah merge PR #23).
 Sumber kebenaran: `dev/spec/`; arsip: `dev/doc/`.
 Format: entri terbaru di atas.
+
+## 2026-12-18 — Fixture domain development selesai
+
+- Fixture development dibuat di bawah `prisma/seed/dev/` dan dipanggil dari `prisma/seed/index.ts` setelah master seed dan `seedNotifications`. Gating memakai `resolveDevFixturesConfig`: hanya aktif bila `NODE_ENV !== "production"` dan `SEED_DEV_FIXTURES=true`; production selalu melewati fixture meski flag aktif. Unit test gating ditambahkan di `prisma/seed/dev/config.test.ts`.
+- Cakupan fixture: 8 FAQ published lintas kategori; 3 konten published (2 berita, 1 renungan) dengan cover 16:9; 12 galeri published dengan tanggal dokumentasi tersebar; 12 anggota `MBR-000001`–`MBR-000012` dan 4 keluarga `FAM-000001`–`FAM-000004` beserta anggota keluarga; 1 periode organisasi dengan 4 penugasan dan 1 penugasan pendeta; 3 komisi dengan periode, jabatan, keanggotaan, dan penugasan; 5 jadwal ibadah (2 selesai dengan ringkasan kehadiran, 3 published); 2 event published dengan jadwal, 1 registrasi, dan 3 peserta; 3 administrasi (`DRAFT`, `VERIFIED`, `ISSUED`) dengan requirement, peserta, submission, dokumen Drive, dan riwayat; 3 akun keuangan, 5 transaksi `POSTED`, 5 jurnal balanced, dan 10 approval; 4 dokumen dengan 6 versi dan aturan nomor dinaikkan aman; 5 pesan kontak dengan status `NEW`/`IN_PROGRESS`/`RESOLVED`/`SPAM` dan email `@example.org`; seluruh data tanpa email nyata.
+- Aset lokal dibuat dan disimpan di `prisma/seed/assets/gallery/` (12 JPEG 1200×1200) serta `prisma/seed/assets/content/` (3 JPEG 1280×720). Upload galeri dan cover konten memakai Cloudinary dengan public ID deterministik.
+- Idempotensi memakai ID deterministik dan kunci alami stabil (`slug`, `kode`, nomor anggota/keluarga, nomor transaksi/dokumen, atau ID pesan). Pemeriksaan mencakup ID deterministik maupun kunci alami agar perubahan pengguna tidak tertimpa dan seed ulang tidak membuat duplikat. Sequence anggota, keluarga, administrasi, transaksi, dan jurnal dinaikkan dengan `setval(..., GREATEST(last_value, seeded max), true)`; `next_number` aturan nomor dokumen dinaikkan minimal ke 2 tanpa menurunkan nilai yang lebih tinggi.
+- `.env.example` mendapat bagian `SEED_DEV_FIXTURES="false"` dengan catatan production. `.env` tidak disentuh.
+- Verifikasi seed dua kali ke Neon: run pertama membuat 72 data primer fixture; run kedua melaporkan `fixture development dibuat 0 data`. Uji perubahan pengguna pada pertanyaan FAQ juga lolos: pertanyaan yang diubah tetap dipertahankan dan tidak menimbulkan duplikat. Pemeriksaan SQL memastikan 5 jurnal balanced, 12 galeri 1200×1200 HTTPS, cover konten rasio `1.7778`, 2 event published memiliki jadwal, 4 keluarga aktif memiliki kepala keluarga aktif, dan tidak ada email kontak di luar `@example.org`.
+- Verifikasi akhir: `npm test` 42 file/288 test, `npm run lint`, `npm run typecheck`, `npm run build`, dan `npm run test:e2e` 5 test lolos. Perubahan belum di-commit; branch `feature/backend-dev-fixtures` siap direview.
 
 ## 2026-12-18 — Seed Super Admin development selesai
 

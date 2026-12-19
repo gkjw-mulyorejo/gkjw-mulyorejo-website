@@ -23,6 +23,7 @@ import {
   seedNotifications,
 } from "./notifications";
 import { seedDevSuperAdmin } from "./dev-super-admin";
+import { seedDevFixtures } from "./dev";
 import { seedWebsiteConfig } from "./website-config";
 
 const prisma = new PrismaClient({
@@ -54,6 +55,7 @@ async function main(): Promise<void> {
   let websiteSettingsSeeded = false;
   let websiteNavigationSeeded = 0;
   let devSuperAdminSummary = "";
+  let devFixturesSummary = "";
 
   await prisma.$transaction(
     async (tx) => {
@@ -396,8 +398,18 @@ async function main(): Promise<void> {
       }
 
       await seedNotifications(tx);
+
+      const devFixtures = await seedDevFixtures(tx, {
+        source: process.env,
+        nodeEnv: env.NODE_ENV,
+        actorId: faqActor?.id ?? null,
+      });
+
+      if (devFixtures.status === "seeded") {
+        devFixturesSummary = `, fixture development dibuat ${devFixtures.total} data`;
+      }
     },
-    { maxWait: 10_000, timeout: 30_000 },
+    { maxWait: 10_000, timeout: 120_000 },
   );
 
   if (devSuperAdminSummary === "" && env.NODE_ENV !== "production") {
@@ -407,7 +419,7 @@ async function main(): Promise<void> {
   }
 
   console.log(
-    `Seed selesai: ${roleSeedData.length} role, ${permissionSeedData.length} permission, ${memberCategorySeedData.length} kategori anggota, ${administrationTypeSeedData.length} jenis administrasi, ${documentNumberRuleSeedData.length} aturan nomor dokumen, ${faqCategoryCount} kategori FAQ, ${contentCategoryCount} kategori konten, ${contentTagSeedData.length} tag konten, ${ministryCategorySeedData.length} kategori komisi, ${worshipCategorySeedData.length} kategori ibadah, ${organizationPositionSeedData.length} posisi organisasi, ${financeCoaSeedData.length} COA, ${financeCategorySeedData.length} kategori transaksi, ${notificationTemplateSeedData.length} template notifikasi, ${notificationRuleSeedData.length} rule notifikasi, website settings ${websiteSettingsSeeded ? "dibuat" : "sudah ada"}, ${websiteNavigationSeeded} item navigasi website, periode 3 tahun${devSuperAdminSummary}.`,
+    `Seed selesai: ${roleSeedData.length} role, ${permissionSeedData.length} permission, ${memberCategorySeedData.length} kategori anggota, ${administrationTypeSeedData.length} jenis administrasi, ${documentNumberRuleSeedData.length} aturan nomor dokumen, ${faqCategoryCount} kategori FAQ, ${contentCategoryCount} kategori konten, ${contentTagSeedData.length} tag konten, ${ministryCategorySeedData.length} kategori komisi, ${worshipCategorySeedData.length} kategori ibadah, ${organizationPositionSeedData.length} posisi organisasi, ${financeCoaSeedData.length} COA, ${financeCategorySeedData.length} kategori transaksi, ${notificationTemplateSeedData.length} template notifikasi, ${notificationRuleSeedData.length} rule notifikasi, website settings ${websiteSettingsSeeded ? "dibuat" : "sudah ada"}, ${websiteNavigationSeeded} item navigasi website, periode 3 tahun${devSuperAdminSummary}${devFixturesSummary}.`,
   );
 }
 
