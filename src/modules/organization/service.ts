@@ -1,4 +1,4 @@
-import { revalidateTag } from "next/cache";
+import { cacheLife, cacheTag, revalidateTag } from "next/cache";
 import { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { ApiError } from "@/lib/api/errors";
@@ -1789,8 +1789,10 @@ export async function endPastor(
   return toPastorAssignment(updated);
 }
 
-export async function getPublicOrganization(ip: string | null) {
-  await enforcePublicRateLimit(ip);
+export async function readPublicOrganization() {
+  "use cache";
+  cacheLife({ stale: 300, revalidate: 300, expire: 3_600 });
+  cacheTag(PUBLIC_CACHE_TAG);
 
   const period = await prisma.organizationPeriod.findFirst({
     where: { isActive: true, isPublished: true },
@@ -1868,4 +1870,9 @@ export async function getPublicOrganization(ip: string | null) {
       })),
     pastors,
   };
+}
+
+export async function getPublicOrganization(ip: string | null) {
+  await enforcePublicRateLimit(ip);
+  return readPublicOrganization();
 }

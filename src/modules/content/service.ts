@@ -2296,12 +2296,7 @@ async function loadPublicContentPage(input: {
   };
 }
 
-export async function getPublicContentList(
-  query: ContentPublicQuery,
-  ip: string | null,
-) {
-  await enforcePublicRateLimit(ip);
-
+export async function readPublicContentList(query: ContentPublicQuery) {
   const result = await loadPublicContentPage({
     type: query.type,
     category: query.category,
@@ -2316,6 +2311,14 @@ export async function getPublicContentList(
     data: result.items,
     meta: paginationMeta(query.page, query.limit, result.total),
   };
+}
+
+export async function getPublicContentList(
+  query: ContentPublicQuery,
+  ip: string | null,
+) {
+  await enforcePublicRateLimit(ip);
+  return readPublicContentList(query);
 }
 
 async function loadPublicContentBySlug(slug: string) {
@@ -2348,13 +2351,17 @@ async function loadPublicContentBySlug(slug: string) {
   };
 }
 
+export async function readPublicContentBySlug(slug: string) {
+  return loadPublicContentBySlug(slug);
+}
+
 export async function getPublicContentBySlug(
   slug: string,
   ip: string | null,
 ) {
   await enforcePublicRateLimit(ip);
 
-  const result = await loadPublicContentBySlug(slug);
+  const result = await readPublicContentBySlug(slug);
 
   if (result.state === "missing") {
     throw new ApiError(404, "CNT_NOT_FOUND", "Konten tidak ditemukan.");

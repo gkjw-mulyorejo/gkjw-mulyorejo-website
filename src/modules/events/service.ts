@@ -2228,11 +2228,10 @@ async function loadPublicEventList(input: {
   return { rows, total };
 }
 
-export async function getPublicEvents(
-  query: EventPublicListQuery,
-  ip: string | null,
-) {
-  await enforcePublicReadRateLimit(ip);
+export async function readPublicEvents(query: EventPublicListQuery) {
+  "use cache";
+  cacheLife({ stale: 300, revalidate: 300, expire: 3_600 });
+  cacheTag(PUBLIC_CACHE_TAG);
 
   const today = todayWibDate();
   const range = query.month ? monthRange(query.month) : null;
@@ -2258,6 +2257,14 @@ export async function getPublicEvents(
   };
 }
 
+export async function getPublicEvents(
+  query: EventPublicListQuery,
+  ip: string | null,
+) {
+  await enforcePublicReadRateLimit(ip);
+  return readPublicEvents(query);
+}
+
 async function loadPublicEventDetail(slug: string, today: string) {
   "use cache";
   cacheLife({ stale: 300, revalidate: 300, expire: 3_600 });
@@ -2277,13 +2284,15 @@ async function loadPublicEventDetail(slug: string, today: string) {
   });
 }
 
-export async function getPublicEvent(slug: string, ip: string | null) {
-  await enforcePublicReadRateLimit(ip);
+export async function readPublicEvent(slug: string) {
+  "use cache";
+  cacheLife({ stale: 300, revalidate: 300, expire: 3_600 });
+  cacheTag(PUBLIC_CACHE_TAG);
 
   const event = await loadPublicEventDetail(slug, todayWibDate());
 
   if (!event) {
-    throw new ApiError(404, "EVT_EVENT_NOT_FOUND", "Event tidak ditemukan.");
+    return null;
   }
 
   const active = activeCountFromStatuses(event.participants);
@@ -2293,6 +2302,18 @@ export async function getPublicEvent(slug: string, ip: string | null) {
     effectiveStatus: effectiveRegistrationStatus(event.registration, active),
     contact: PUBLIC_CONTACT,
   });
+}
+
+export async function getPublicEvent(slug: string, ip: string | null) {
+  await enforcePublicReadRateLimit(ip);
+
+  const event = await readPublicEvent(slug);
+
+  if (!event) {
+    throw new ApiError(404, "EVT_EVENT_NOT_FOUND", "Event tidak ditemukan.");
+  }
+
+  return event;
 }
 
 export async function registerPublicEventParticipant(

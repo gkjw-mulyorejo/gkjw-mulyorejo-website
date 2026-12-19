@@ -2383,11 +2383,10 @@ async function loadPublicWorshipSchedules(input: {
   });
 }
 
-export async function getPublicWorshipSchedules(
-  query: WorshipPublicQuery,
-  ip: string | null,
-) {
-  await enforcePublicRateLimit(ip);
+export async function readPublicWorshipSchedules(query: WorshipPublicQuery) {
+  "use cache";
+  cacheLife({ stale: 300, revalidate: 300, expire: 3_600 });
+  cacheTag(PUBLIC_CACHE_TAG);
 
   const today = todayWibDate();
   const from = query.from && query.from > today ? query.from : today;
@@ -2413,4 +2412,12 @@ export async function getPublicWorshipSchedules(
   });
 
   return schedules.map(toWorshipPublicSchedule);
+}
+
+export async function getPublicWorshipSchedules(
+  query: WorshipPublicQuery,
+  ip: string | null,
+) {
+  await enforcePublicRateLimit(ip);
+  return readPublicWorshipSchedules(query);
 }

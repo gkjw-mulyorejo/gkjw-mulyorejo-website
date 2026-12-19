@@ -82,6 +82,89 @@ body {
 }
 
 @layer components {
+  .prose-public {
+    max-width: 720px;
+    color: var(--text);
+    font-size: 1rem;
+    line-height: 1.8;
+  }
+
+  .prose-public > * + * {
+    margin-top: 1rem;
+  }
+
+  .prose-public h1,
+  .prose-public h2,
+  .prose-public h3,
+  .prose-public h4 {
+    color: var(--text);
+    font-family: var(--font-dm-serif-display), Georgia, serif;
+    font-weight: 400;
+    line-height: 1.25;
+    margin-top: 1.75rem;
+  }
+
+  .prose-public h1 {
+    font-size: 1.875rem;
+  }
+
+  .prose-public h2 {
+    font-size: 1.5rem;
+  }
+
+  .prose-public h3 {
+    font-size: 1.25rem;
+  }
+
+  .prose-public ul,
+  .prose-public ol {
+    padding-left: 1.5rem;
+  }
+
+  .prose-public ul {
+    list-style: disc;
+  }
+
+  .prose-public ol {
+    list-style: decimal;
+  }
+
+  .prose-public li + li {
+    margin-top: 0.35rem;
+  }
+
+  .prose-public a {
+    color: var(--accent);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+
+  .prose-public blockquote {
+    border-left: 3px solid var(--brand-beige);
+    color: var(--text-muted);
+    padding-left: 1rem;
+  }
+
+  .prose-public code {
+    background: var(--surface-muted);
+    border-radius: 4px;
+    font-size: 0.9em;
+    padding: 0.1rem 0.3rem;
+  }
+
+  .prose-public pre {
+    background: var(--brand-charcoal);
+    border-radius: var(--radius-control);
+    color: var(--brand-white);
+    overflow-x: auto;
+    padding: 1rem;
+  }
+
+  .prose-public pre code {
+    background: transparent;
+    padding: 0;
+  }
+
   .container-page {
     width: 100%;
     max-width: 1200px;
