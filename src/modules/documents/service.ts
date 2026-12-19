@@ -1205,19 +1205,7 @@ async function loadPublicDocumentList(input: PublicListInput) {
   return { rows, total };
 }
 
-export async function getPublicDocuments(
-  queryInput: unknown,
-  ip: string | null,
-) {
-  const parsed = documentPublicListQuerySchema.safeParse(queryInput);
-
-  if (!parsed.success) {
-    throw new ApiError(422, "VALIDATION_ERROR", "Data yang dikirim tidak valid.");
-  }
-
-  const query: DocumentPublicListQuery = parsed.data;
-  await enforcePublicRateLimit("read", ip, 240, 60);
-
+export async function readPublicDocuments(query: DocumentPublicListQuery) {
   const result = await loadPublicDocumentList({
     category: query.category,
     search: query.search,
@@ -1234,6 +1222,20 @@ export async function getPublicDocuments(
     }),
     meta: paginationMeta(query.page, query.limit, result.total),
   };
+}
+
+export async function getPublicDocuments(
+  queryInput: unknown,
+  ip: string | null,
+) {
+  const parsed = documentPublicListQuerySchema.safeParse(queryInput);
+
+  if (!parsed.success) {
+    throw new ApiError(422, "VALIDATION_ERROR", "Data yang dikirim tidak valid.");
+  }
+
+  await enforcePublicRateLimit("read", ip, 240, 60);
+  return readPublicDocuments(parsed.data);
 }
 
 async function loadPublicDocumentDetail(id: string) {
@@ -1257,17 +1259,34 @@ async function loadPublicDocumentDetail(id: string) {
   });
 }
 
-export async function getPublicDocument(id: string, ip: string | null) {
-  await enforcePublicRateLimit("read", ip, 240, 60);
+const DOCUMENT_ID_PATTERN =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export async function readPublicDocument(id: string) {
+  if (!DOCUMENT_ID_PATTERN.test(id)) {
+    return null;
+  }
 
   const document = await loadPublicDocumentDetail(id);
   const current = document?.versions[0];
 
   if (!document || !current) {
-    throw new ApiError(404, "DOC_NOT_FOUND", "Dokumen tidak ditemukan.");
+    return null;
   }
 
   return toPublicDocumentDetail(document, current);
+}
+
+export async function getPublicDocument(id: string, ip: string | null) {
+  await enforcePublicRateLimit("read", ip, 240, 60);
+
+  const document = await readPublicDocument(id);
+
+  if (!document) {
+    throw new ApiError(404, "DOC_NOT_FOUND", "Dokumen tidak ditemukan.");
+  }
+
+  return document;
 }
 
 async function loadPublicDocumentForDownload(id: string) {

@@ -1366,12 +1366,7 @@ async function loadPublicFaqPage(input: PublicFaqPageInput) {
   return { rows, total };
 }
 
-export async function getPublicFaqs(
-  query: FaqPublicQuery,
-  ip: string | null,
-) {
-  await enforcePublicRateLimit(ip);
-
+export async function readPublicFaqs(query: FaqPublicQuery) {
   const result = await loadPublicFaqPage({
     search: query.search,
     category: query.category,
@@ -1405,6 +1400,14 @@ export async function getPublicFaqs(
   };
 }
 
+export async function getPublicFaqs(
+  query: FaqPublicQuery,
+  ip: string | null,
+) {
+  await enforcePublicRateLimit(ip);
+  return readPublicFaqs(query);
+}
+
 async function loadFeaturedFaqs() {
   "use cache";
   cacheLife({ stale: 300, revalidate: 300, expire: 3_600 });
@@ -1422,10 +1425,12 @@ async function loadFeaturedFaqs() {
   });
 }
 
+export async function readFeaturedFaqs() {
+  const rows = await loadFeaturedFaqs();
+  return rows.map((row) => toFeaturedFaqItem(row as FaqLike));
+}
+
 export async function getFeaturedFaqs(ip: string | null) {
   await enforcePublicRateLimit(ip);
-
-  const rows = await loadFeaturedFaqs();
-
-  return rows.map((row) => toFeaturedFaqItem(row as FaqLike));
+  return readFeaturedFaqs();
 }

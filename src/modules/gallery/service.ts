@@ -727,11 +727,7 @@ async function loadPublicGalleryPage(query: GalleryPublicQuery) {
   };
 }
 
-export async function getPublicGallery(
-  query: GalleryPublicQuery,
-  ip: string | null,
-) {
-  await enforcePublicRateLimit("list", ip);
+export async function readPublicGallery(query: GalleryPublicQuery) {
   const result = await loadPublicGalleryPage(query);
   const meta = paginationMeta(query.page, query.limit, result.total);
 
@@ -740,6 +736,14 @@ export async function getPublicGallery(
   }
 
   return { data: result.items, meta };
+}
+
+export async function getPublicGallery(
+  query: GalleryPublicQuery,
+  ip: string | null,
+) {
+  await enforcePublicRateLimit("list", ip);
+  return readPublicGallery(query);
 }
 
 async function loadPublicGalleryDetail(slug: string) {
@@ -758,12 +762,16 @@ async function loadPublicGalleryDetail(slug: string) {
   return image ? toPublicGalleryDetail(image) : null;
 }
 
+export async function readPublicGalleryDetail(slug: string) {
+  return loadPublicGalleryDetail(slug);
+}
+
 export async function getPublicGalleryDetail(
   slug: string,
   ip: string | null,
 ) {
   await enforcePublicRateLimit("detail", ip);
-  const detail = await loadPublicGalleryDetail(slug);
+  const detail = await readPublicGalleryDetail(slug);
 
   if (!detail) {
     throw new ApiError(404, "GAL_NOT_FOUND", "Foto tidak ditemukan.");

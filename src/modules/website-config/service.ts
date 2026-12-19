@@ -2190,7 +2190,11 @@ async function loadPublicSiteConfig() {
   });
 }
 
+export async function readPublicSiteConfig() {
+  return loadPublicSiteConfig();
+}
+
 export async function getPublicSiteConfig(ip: string | null) {
   await enforcePublicRateLimit(ip);
-  return loadPublicSiteConfig();
+  return readPublicSiteConfig();
 }

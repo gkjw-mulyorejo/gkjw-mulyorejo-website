@@ -1,8 +1,19 @@
 # Progress — Backend Foundation
 
-Branch aktif: `feature/backend-dev-fixtures` (dari `development` setelah merge PR #23).
+Branch aktif: `feature/frontend-public-website` (dari `development` setelah merge PR #24).
 Sumber kebenaran: `dev/spec/`; arsip: `dev/doc/`.
 Format: entri terbaru di atas.
+
+## 2026-12-19 — Public website selesai (frontend)
+
+- Halaman publik dibangun di `src/app/(public)`: beranda lengkap (hero, sambutan, tentang, jadwal ibadah, komisi, berita, kegiatan, renungan, galeri, lokasi/kontak, FAQ, CTA), tentang/profil/sejarah/visi-misi, struktur organisasi, komisi/pelayanan beserta alias navigasi, jadwal ibadah, berita/renungan beserta detail, galeri beserta detail dan filter, FAQ dengan pencarian dan JSON-LD `FAQPage`, dokumen beserta detail dan filter, kegiatan beserta detail dan pendaftaran, kontak dan lokasi.
+- Layout publik memakai site config (`readPublicSiteConfig`): pengumuman, navigasi header dengan dropdown dan drawer mobile, footer, metadata/OG, serta token tema musiman. Header/client menggunakan `usePathname`; pencarian/filter/pagination memakai `searchParams` di dalam `Suspense`; detail dinamis memakai `params` di dalam `Suspense`; state loading, kosong, dan error ditangani.
+- Form kontak dan pendaftaran kegiatan dibuat sebagai client component yang memanggil API publik yang sudah ada, dengan validasi klien, idempotency key kontak, honeypot, status berhasil, dan penanganan error. Format tanggal/ukuran/teks ditambahkan di `src/lib/format.ts` beserta unit test.
+- Service publik mendapat helper baca tanpa rate limit untuk render server (`readPublic*`): website-config, content, gallery, FAQ, events, worship, ministries, organization, documents. Loader yang bergantung waktu (`new Date()`/tanggal WIB) dibungkus `"use cache"` agar kompatibel Cache Components; validasi UUID id dokumen ditambahkan agar id tidak valid mengembalikan 404, bukan error Prisma.
+- `next.config.ts` mengizinkan gambar Cloudinary; `globals.css` mendapat style `.prose-public`; `sitemap.ts` memuat rute statis publik.
+- Verifikasi: `npm run lint`, `npm run typecheck`, `npm run build`, dan `npm test` (43 file/292 test) lolos. Smoke HTTP semua halaman publik mengembalikan 200 dengan data fixture; screenshot desktop/mobile beranda, galeri, detail kegiatan, dan drawer menu diperiksa (drawer mobile diperbaiki dengan menghapus `backdrop-blur` pada header). `npm run test:e2e`: 4 test lolos; 1 test login Super Admin gagal karena layanan rate limit eksternal (Upstash) mengembalikan "Layanan keamanan sedang tidak tersedia." — bukan regresi perubahan ini.
+- Catatan: halaman detail dinamis memakai streaming `Suspense`, sehingga `notFound()` setelah shell terkirim menghasilkan status HTTP 200 dengan UI 404 dan `noindex` (perilaku Cache Components). Konten halaman statis (`/tentang/profil`, `/tentang/sejarah`, `/tentang/visi-misi`) menampilkan state kosong sampai konten `PAGE` dibuat lewat CMS.
+- Perubahan belum di-commit; branch `feature/frontend-public-website` siap direview.
 
 ## 2026-12-18 — Fixture domain development selesai
 
