@@ -4,6 +4,14 @@ Branch aktif: `feature/frontend-public-website` (dari `development` setelah merg
 Sumber kebenaran: `dev/spec/`; arsip: `dev/doc/`.
 Format: entri terbaru di atas.
 
+## 2026-12-19 — CMS foundation selesai (frontend)
+
+- Shell CMS dibuat: `CmsShell` (sidebar desktop, drawer mobile dengan fokus/Escape/scroll lock, header pengguna + logout) memakai konfigurasi `cmsNavSections` yang difilter permission (`filterCmsNav`); item tanpa permission tidak dirender. Layout CMS kini memakai shell ini.
+- Halaman akun CMS pertama ditambahkan dengan API auth yang sudah ada: `/cms/profile/security` (form ubah password + indikator syarat, pesan sukses/gagal), `/cms/profile/sessions` (kartu perangkat, badge "Perangkat ini", dialog konfirmasi cabut via `<dialog>` native, `router.refresh()` setelah cabut), dan `/cms/profile/login-history` (filter hasil/rentang tanggal lewat GET form, tabel desktop + kartu mobile, pagination `N–M dari total`).
+- Komponen CMS/UI dasar: `PageHeader` (breadcrumb maks 3 level), `ConfirmDialog`, `Badge`, `Select`, `Table`, `formatDateTime` (WIB) di `src/lib/format.ts`. Helper murni diuji: `password-rules`, `login-history-filters`, `filterCmsNav`.
+- Verifikasi: `npm test` 46 file/301 test, `npm run lint`, `npm run typecheck`, `npm run build` lolos. Smoke browser dengan session DB: dashboard, tiga halaman profil, drawer mobile, dialog cabut, dan pencabutan session nyata berhasil tanpa error console; screenshot desktop/mobile diperiksa. Login via API tetap gagal di environment ini karena layanan rate limit eksternal (Upstash) mengembalikan "Layanan keamanan sedang tidak tersedia.", sehingga verifikasi UI memakai session cookie yang dibuat langsung di DB.
+- Belum ada modul data CMS (konten, galeri, FAQ, dll.) dan belum ada pola tabel/form untuk modul tersebut; helper 403 `requireCmsPermission` belum ditambahkan. Perubahan belum di-commit; branch `feature/frontend-cms-foundation` siap direview.
+
 ## 2026-12-19 — Public website selesai (frontend)
 
 - Halaman publik dibangun di `src/app/(public)`: beranda lengkap (hero, sambutan, tentang, jadwal ibadah, komisi, berita, kegiatan, renungan, galeri, lokasi/kontak, FAQ, CTA), tentang/profil/sejarah/visi-misi, struktur organisasi, komisi/pelayanan beserta alias navigasi, jadwal ibadah, berita/renungan beserta detail, galeri beserta detail dan filter, FAQ dengan pencarian dan JSON-LD `FAQPage`, dokumen beserta detail dan filter, kegiatan beserta detail dan pendaftaran, kontak dan lokasi.
