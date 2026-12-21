@@ -18,3 +18,15 @@ export function hasPermission(
 ): boolean {
   return session.user.permissions.includes(permission);
 }
+
+export async function requireCmsPermission(
+  permission: string,
+): Promise<AuthSession> {
+  const session = await requireCmsPageSession();
+
+  if (!hasPermission(session, permission)) {
+    redirect("/cms/forbidden");
+  }
+
+  return session;
+}

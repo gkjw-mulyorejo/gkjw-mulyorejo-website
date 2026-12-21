@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useId, useRef } from "react";
 import { Button } from "@/components/ui/button";
 
 export function ConfirmDialog({
@@ -23,6 +23,8 @@ export function ConfirmDialog({
   onCancel: () => void;
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
+  const descriptionId = useId();
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -41,8 +43,8 @@ export function ConfirmDialog({
   return (
     <dialog
       ref={dialogRef}
-      aria-labelledby="confirm-dialog-title"
-      aria-describedby="confirm-dialog-description"
+      aria-labelledby={titleId}
+      aria-describedby={descriptionId}
       onCancel={(event) => {
         event.preventDefault();
         if (!pending) {
@@ -58,13 +60,13 @@ export function ConfirmDialog({
     >
       <div className="space-y-2 p-6">
         <h2
-          id="confirm-dialog-title"
+          id={titleId}
           className="text-xl font-semibold leading-7 text-text"
         >
           {title}
         </h2>
         <p
-          id="confirm-dialog-description"
+          id={descriptionId}
           className="text-sm leading-6 text-text-muted"
         >
           {description}

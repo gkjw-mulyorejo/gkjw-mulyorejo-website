@@ -1,4 +1,5 @@
 import {
+  FileText,
   History,
   LayoutDashboard,
   MonitorSmartphone,
@@ -26,6 +27,17 @@ export const cmsNavSections: CmsNavSection[] = [
         label: "Dashboard",
         href: "/cms/dashboard",
         icon: LayoutDashboard,
+      },
+    ],
+  },
+  {
+    label: "Publikasi",
+    items: [
+      {
+        label: "Konten",
+        href: "/cms/content",
+        icon: FileText,
+        permission: "content.read",
       },
     ],
   },
