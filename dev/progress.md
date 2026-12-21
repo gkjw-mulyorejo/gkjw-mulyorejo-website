@@ -1,8 +1,17 @@
 # Progress — Backend Foundation
 
-Branch aktif: `feature/frontend-public-website` (dari `development` setelah merge PR #24).
+Branch aktif: `feature/frontend-cms-content` (dari `development` setelah merge PR #26).
 Sumber kebenaran: `dev/spec/`; arsip: `dev/doc/`.
 Format: entri terbaru di atas.
+
+## 2026-12-19 — CMS konten selesai (frontend)
+
+- Guard permission CMS ditambahkan: `requireCmsPermission` di `src/lib/auth/page-session.ts` dan halaman `/cms/forbidden` dengan tautan kembali ke dashboard. Nav "Publikasi → Konten" (`content.read`) otomatis tersembunyi bila pengguna tidak punya permission (diverifikasi dengan pengguna tanpa role).
+- Halaman CMS konten dibuat: daftar `/cms/content` (filter GET: cari, tipe, status, kategori, rentang dibuat, unggulan; tabel desktop + kartu mobile; pagination), kategori `/cms/content/categories` dan tag `/cms/content/tags` dengan dialog tambah/ubah, detail `/cms/content/[id]` (info, SEO, pratinjau hasil sanitasi, riwayat revisi + dialog lihat/pulihkan), editor `/cms/content/new` dan `/cms/content/[id]/edit` (toolbar Markdown, tab Tulis/Pratinjau, panel Publikasi/Organisasi/Media/SEO, dialog jadwalkan/arsip, simpan draf, terbitkan, batalkan jadwal, draf lokal `localStorage` 24 jam + peringatan `beforeunload`, mode hanya-baca untuk konten terbit tanpa izin publikasi atau arsip).
+- Panel media konten: unggah gambar (validasi anak + persetujuan, cover), jadikan cover, ubah alt/caption/urutan, hapus dengan dialog konfirmasi, semua menyegarkan data via `router.refresh()`.
+- Perbaikan dari smoke: `<form>` bersarang di editor dihapus (penyebab hydration gagal), `Dialog`/`ConfirmDialog` serta field form memakai `useId` agar ID unik antar dialog dan antar route yang dipertahankan Next, handler aksi dari halaman `new` mengarahkan ke halaman detail/edit setelah sukses.
+- Unit test filter daftar konten (`list-filters.test.ts`) ditambahkan; e2e redirect tanpa sesi mencakup `/cms/content`. Verifikasi: `npm test`, `npm run lint`, `npm run typecheck`, `npm run build` lolos. Smoke browser dengan stub rate-limit lokal dan session DB: buat/ubah kategori & tag, buat draf, pratinjau, terbitkan, pulihkan revisi, jadwalkan & batalkan, pulihkan draf lokal, filter + tampilan mobile, panel media (cover/ubah/hapus/validasi unggah), dan halaman 403 lolos tanpa error console; data uji dibersihkan.
+- Belum diuji: unggah gambar nyata ke Cloudinary (hanya validasi klien dan mutasi media memakai data uji), paginasi revisi (>20) belum ada tombol muat lebih banyak, dan peringatan navigasi hanya `beforeunload` (belum intersepsi navigasi client-side). Perubahan belum di-commit.
 
 ## 2026-12-19 — CMS foundation selesai (frontend)
 

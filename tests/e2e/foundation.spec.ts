@@ -32,6 +32,9 @@ test("halaman CMS mengarahkan pengunjung tanpa sesi ke login", async ({
 
   await page.goto("/cms/profile/security");
   await expect(page).toHaveURL(/\/login$/, { timeout: 20_000 });
+
+  await page.goto("/cms/content");
+  await expect(page).toHaveURL(/\/login$/, { timeout: 20_000 });
 });
 
 const seedUsername = process.env.SEED_SUPER_ADMIN_USERNAME;
